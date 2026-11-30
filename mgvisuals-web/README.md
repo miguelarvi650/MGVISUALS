@@ -48,29 +48,122 @@ Después: **Deployments → ⋯ → Redeploy**.
 3. Crea un campeonato: nombre, fecha, estado, pruebas (botones rápidos 100 m, 400 m…), fases y precios.
 4. Haz una reserva de prueba con tu propio correo y comprueba que llegan los dos correos.
 
+## Páginas de la web
+| Dirección | Qué es |
+|---|---|
+| `/` | Inicio: portada, campeonatos, tarifas y formulario de reserva |
+| `/cuenta` | Cuenta del atleta: entrar, crear cuenta, sus reservas, sus datos y su categoría |
+| `/admin` | Acceso y panel del creador |
+| `/campeonato/<id>` | Mis fotos: el cliente ve su enlace; el creador ve todas las reservas y asigna enlaces |
+
+En el panel del creador, cada campeonato tiene un botón **Galería**: abre su página y su dirección se puede copiar y mandar a los atletas.
+Las direcciones se configuran en `vercel.json`; no lo borres.
+
+## Collage de la portada
+El fondo de la portada es un collage con las fotos de `public/img/` (m01.jpg … m17.jpg). Para cambiar una foto, sustituye ese archivo por otra con el mismo nombre (mejor unos 480 px de alto y menos de 100 KB). La lista y el orden están en `public/mosaico.js`.
+
+## Pago con tarjeta (Stripe)
+Es opcional. Si no configuras Stripe, la web sigue funcionando con el pago manual (Bizum, transferencia…) y tú marcas "pagada" en el panel.
+
+**Cómo funciona:** al reservar, el cliente ve el botón **Pagar ahora con tarjeta**, que lo lleva a la página de pago segura de Stripe (en español). Cuando paga, Stripe avisa a tu web, la reserva pasa **sola** a "pagada" y el cliente recibe el correo "Reserva confirmada". El mismo enlace de pago va en el correo "Hemos recibido tu reserva" y en **Mi cuenta** mientras la reserva esté pendiente. El cliente nunca escribe su tarjeta en tu web: lo hace en Stripe.
+
+**Configuración (primero en modo de pruebas):**
+1. Crea tu cuenta en stripe.com y, en el panel, deja activado el **modo de pruebas**.
+2. **Desarrolladores → Claves de API:** copia la **Clave secreta** (`sk_test_…`). Es `STRIPE_SECRET_KEY`.
+3. Ya con la web desplegada, ve a **Desarrolladores → Webhooks → Añadir endpoint**:
+   - URL: `https://TU-WEB/api/stripe-webhook`
+   - Eventos: `checkout.session.completed` y `checkout.session.async_payment_succeeded`
+4. Al crearlo, Stripe muestra el **Secreto de firma** (`whsec_…`). Es `STRIPE_WEBHOOK_SECRET`.
+5. En Vercel → Settings → Environment Variables, añade las dos variables y haz **Redeploy**.
+6. Prueba una reserva y paga con la tarjeta de pruebas `4242 4242 4242 4242` (cualquier fecha futura y CVC). La reserva debe pasar a pagada y llegar el correo.
+7. Para cobrar de verdad: completa la **activación de la cuenta** en Stripe (datos del negocio y cuenta bancaria), cambia al **modo real** y repite los pasos 2 a 5 con las claves reales (`sk_live_…` y un webhook nuevo en modo real).
+
+**Detalles:**
+- Seguridad: la web comprueba la firma de cada aviso de Stripe, el importe y la moneda antes de marcar nada como pagado. Si el importe no coincide, la reserva NO se marca pagada y el panel muestra un aviso.
+- Si una reserva se paga por otra vía (Bizum…), sigues marcándola a mano con **Marcar pagada**.
+- Una reserva sin pagar sigue ocupando su plaza. Revisa de vez en cuando las pendientes del panel.
+- Stripe cobra una comisión por cada pago; consulta sus tarifas actuales en stripe.com.
+- Stripe te pedirá datos de tu negocio y que tu web tenga condiciones de venta y política de devoluciones. Estos textos los tienes que redactar tú.
+
+## Fotos en Cloudflare R2 + búsqueda por selfie y dorsal
+Es opcional. Sin estas claves, la web funciona igual y los clientes reciben sus fotos con el enlace de Google Fotos de cada reserva.
+
+**Cómo funciona**
+- **Creador:** en la página del campeonato (`/campeonato/<id>`, botón **Galería** del panel) hay un apartado **Fotos del campeonato**. Eliges la prueba (400 m, 800 m…), seleccionas las fotos y pulsas **Subir y procesar**. Las fotos van directamente de tu navegador a R2 (hasta 40 MB cada una). Después se procesan: se crea una miniatura, se leen los **dorsales** con Claude y, si lo activas, se indexan las **caras** con AWS Rekognition. Deja la pestaña abierta mientras procesa; si la cierras, vuelve y pulsa **Procesar pendientes**.
+- **Cliente (con la reserva pagada):** en la página del campeonato, abajo, ve **Encuentra tus fotos**. Se hace una selfie (en el móvil abre la cámara), acepta el consentimiento y la web le muestra **solo sus fotos**. También puede indicar su dorsal. Puede descargar cada foto o **todas en un ZIP**. Sus resultados se guardan 90 días, sin repetir la selfie.
+- **Reglas de privacidad que aplica la web:**
+  - Solo con **reserva pagada** y solo las fotos de **las pruebas de su reserva** (con combinadas, todas). Las fotos sin prueba asignada no se entregan a quien contrató pruebas concretas.
+  - La **selfie nunca se guarda**: se envía a Rekognition solo para buscar y se descarta.
+  - El bucket de R2 es **privado**. Las fotos se sirven con enlaces temporales que solo se generan para quien tiene permiso.
+  - El **dorsal** que escribe el cliente queda pendiente hasta que el creador lo **verifica** (al guardarlo en la lista de reservas de la galería). Así nadie puede ver fotos de otro dorsal.
+  - Límite de 6 búsquedas por hora y reserva.
+  - El creador puede **eliminar fotos** (se borran también sus datos faciales) y **eliminar todos los datos faciales** de un campeonato con un botón.
+
+**Configuración**
+1. **R2:** en Cloudflare → R2 → *Create bucket* (déjalo **privado**, sin acceso público). Luego *Manage R2 API Tokens* → crear token con permiso de lectura y escritura sobre ese bucket. Anota el *Account ID*, el *Access Key ID* y el *Secret Access Key*.
+2. **CORS del bucket** (necesario para subir y descargar desde tu web): bucket → *Settings* → *CORS Policy*:
+   ```json
+   [{"AllowedOrigins":["https://TU-WEB"],"AllowedMethods":["GET","PUT","HEAD"],"AllowedHeaders":["*"],"ExposeHeaders":["ETag"],"MaxAgeSeconds":3600}]
+   ```
+3. **AWS Rekognition:** en AWS → IAM → crear un usuario con una clave de acceso y permisos `rekognition:CreateCollection`, `rekognition:IndexFaces`, `rekognition:SearchFacesByImage`, `rekognition:DeleteFaces` y `rekognition:DeleteCollection`. Usa una región de la UE (por ejemplo `eu-west-1`, Irlanda).
+4. **Anthropic:** en console.anthropic.com → *API keys* → crear una clave.
+5. **Variables de entorno** en Vercel (y *Redeploy*):
+
+| Variable | Valor |
+|---|---|
+| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | los datos de R2 |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` | los de AWS (activan la búsqueda por selfie) |
+| `ANTHROPIC_API_KEY` | la clave de Anthropic (activa la lectura de dorsales) |
+| `FACE_THRESHOLD` | (opcional) similitud mínima de cara, por defecto 92 |
+| `BIB_MODEL` | (opcional) modelo de Claude para leer dorsales, por defecto `claude-haiku-5-5` |
+
+6. En el panel, en la galería de un campeonato, activa el **reconocimiento facial** (casilla de confirmación) **antes** de subir las fotos, para que se indexen al procesarlas.
+
+**Costes:** R2 cobra el almacenamiento (sin cargos por descarga); Rekognition cobra por cada foto indexada y por cada búsqueda; Claude cobra por cada foto leída. Consulta las tarifas actuales de cada servicio y haz una prueba pequeña antes de subir miles de fotos.
+
+**Importante (protección de datos):**
+- El reconocimiento facial es un tratamiento de **datos biométricos**, una categoría especial del RGPD. Necesitas una base legal válida (normalmente consentimiento explícito), informar en tu política de privacidad, y valorar una evaluación de impacto. Si hay **menores** (SUB 16), hace falta la autorización de sus tutores. Revisa también las condiciones con los organizadores de cada campeonato.
+- Las fotos se envían a AWS (caras) y a Anthropic (lectura de dorsales), que actúan como proveedores de tratamiento: inclúyelos en tu política de privacidad.
+- Pide asesoramiento a un abogado o delegado de protección de datos antes de activar el reconocimiento facial con público real. Esto no es asesoramiento legal.
+- La web activa el reconocimiento facial **solo si el creador lo confirma** en cada campeonato, y permite borrar todos los datos faciales cuando termine el plazo que decidas.
+
+**Limitaciones:** el reconocimiento facial no es perfecto (puede fallar o confundir a personas parecidas), por eso el cliente solo ve lo que encuentra y siempre puede usar su enlace de Google Fotos como alternativa. El ZIP se crea en el navegador del cliente: con cientos de fotos grandes puede tardar y conviene usar Wi-Fi.
+
 ## Cómo funciona cada cosa
 - **Plazas:** cada reserva descuenta una plaza de la fase actual. Cuando se agotan las plazas de todos los tipos de esa fase, pasa sola a la siguiente (el precio sube). Si solo se agota un tipo (individuales o combinadas), esa opción da "plazas agotadas" hasta que subas la fase a mano.
 - **Abren pronto:** pones la fecha y hora de apertura. Hay cuenta atrás y prereserva (sin pago). Quien prereserva puede reservar **1 hora antes**; el servidor lo comprueba por su email.
 - **Reservas:** en el panel, filtra por campeonato, prueba o estado. **Marcar pagada** envía el correo de confirmación. Se puede exportar a CSV.
-- **Fotos:** se suben por campeonato. Si pesan mucho, se reducen a 3200 px de lado largo (límite de 4,4 MB por foto en Vercel). Los clientes las descargan desde la galería.
-- **Cuenta del cliente:** guarda sus datos y su historial **solo en su navegador** (sin contraseña). Reservar no exige cuenta.
+- **Entrega de fotos:** cada reserva tiene su propio **enlace de Google Fotos**. El creador lo pega en la página de galería del campeonato (`/campeonato/<id>`, botón **Galería** del panel), donde ve todas las reservas de ese campeonato y puede buscar por nombre, correo o código. Si deja marcada la casilla, el cliente recibe un correo con su enlace. El cliente solo ve **su** enlace: en su cuenta (Mis reservas) y en la página del campeonato; nadie más puede verlo. Los enlaces deben ser de `photos.app.goo.gl` o `photos.google.com`.
+- **Cuentas de atletas:** se crean en `/cuenta` con nombre, email, categoría (SUB 16, SUB 20, SUB 23 o Absoluta) y datos de contacto. Para que nadie pueda usar el correo de otra persona, el atleta recibe un correo y, al abrir el enlace, **elige su contraseña** (mínimo 8 caracteres; se guarda cifrada). Después puede:
+  - Ver **todas sus reservas y prereservas**, incluidas las que hizo antes de registrarse con ese mismo correo, y descargar el justificante en PDF.
+  - **Modificar sus datos y su categoría**, cambiar la contraseña o eliminar la cuenta.
+  - Recuperar la contraseña con un enlace por correo ("He olvidado mi contraseña").
+  - Reservar **sin cuenta**: no es obligatoria. Con la sesión iniciada, el formulario sale rellenado.
+- **Avisos por categoría:** al crear un campeonato en el panel, marca sus categorías y deja activada la casilla "Avisar por correo". Se envía un correo (con copia oculta) a los atletas verificados de esas categorías que tengan los avisos activados: si el campeonato está en "Abren pronto", les dice cuándo abren las reservas y que ya pueden prereservar y entrar 1 hora antes; si ya está abierto, que ya pueden reservar. En cada correo hay un enlace a su cuenta para desactivar los avisos. Al editar un campeonato, la casilla viene desmarcada para no avisar dos veces.
 
 ## Importante
 - **Plan de Vercel:** el plan gratuito (Hobby) es solo para uso personal y no comercial. Si vas a cobrar por las fotos, revisa las condiciones de Vercel; probablemente necesites el plan Pro.
-- **Gmail:** permite unos 500 correos al día desde una cuenta normal, de sobra para empezar.
-- **Cobro:** el pago sigue siendo manual (Bizum, transferencia…). Conectar Stripe es un paso aparte.
+- **Gmail:** permite unos 500 destinatarios al día desde una cuenta normal; cada destinatario de un aviso cuenta. Si tienes muchos atletas, ten en cuenta este límite.
+- **Variable opcional `SITE_URL`:** la dirección de tu web (por ejemplo `https://tuweb.vercel.app`). Se usa en los enlaces de los correos; si no la pones, se detecta sola.
+- **Cobro:** con Stripe configurado se cobra con tarjeta de forma automática; sin Stripe, el pago es manual (Bizum, transferencia…).
 - **Textos legales:** los enlaces de Términos y Privacidad no llevan a ninguna página. Guardas datos personales de clientes, así que necesitas tus propios textos legales.
 - **Seguridad:** cambia la contraseña si sospechas que alguien la conoce. Tras 8 intentos fallidos el acceso se bloquea 15 minutos.
 
 ## Estructura
 ```
-public/index.html   La web (diseño y lógica)
+vercel.json         Direcciones de las subpáginas
+public/index.html   La web (diseño y lógica de todas las páginas)
 public/shim.js      Conecta la web con la API
+public/mosaico.js   Collage de fotos de fondo de la portada
+public/img/         Las 17 fotos del collage (m01.jpg … m17.jpg)
 api/reservar.js     Crea reservas y prereservas, descuenta plazas, envía correos
 api/admin.js        Acciones del creador (campeonatos, reservas, pagos, fotos, ajustes)
 api/login.js        Entrada y salida del creador
+api/cuenta.js       Cuentas de atletas: registro, login, datos, contraseña y reservas
+api/pagar.js        Abre el pago de una reserva en Stripe
+api/stripe-webhook.js  Recibe el aviso de Stripe y marca la reserva como pagada
 api/public.js       Datos públicos (campeonatos, galería, ajustes)
-api/foto.js         Subida de fotos
-api/descarga.js     Descarga de fotos
-lib/                Base de datos, sesión y correos
+api/galeria.js      Fotos: subida a R2, procesado con IA, búsqueda por selfie/dorsal y descarga
+lib/                Base de datos, sesiones, usuarios, correos, R2, Rekognition, lectura de dorsales
+public/fotos.js     Subida del creador y buscador "mis fotos" del cliente (con ZIP)
 ```

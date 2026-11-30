@@ -203,6 +203,7 @@ h1 em,h2 em{font-style:italic;background:var(--text);color:var(--bg);padding:0 .
 <label class="f" for="e">Email*</label><input type="email" id="e" autocomplete="email" required>
 <label class="f" for="t">Teléfono</label><input type="tel" id="t" autocomplete="tel">
 <label class="f" for="i">Instagram</label><input type="text" id="i" placeholder="@usuario">
+<label class="f" for="dr">Dorsal (opcional)</label><input type="text" id="dr" maxlength="8" placeholder="Si ya lo sabes">
 <label class="f" id="pkl">Pack de fotos</label>
 <div class="packs" id="packs"></div>
 <div id="prw" style="display:none"><label class="f">Elige tus pruebas* <span id="prn" class="note"></span></label><div id="pr" class="prs"></div><p class="note" id="ptot" style="text-align:left;font-weight:700;color:var(--text)"></p></div>
@@ -221,6 +222,7 @@ h1 em,h2 em{font-style:italic;background:var(--text);color:var(--bg);padding:0 .
 <p class="meta" id="gd"></p>
 <div class="fbar" hidden><label for="gf" class="sub" style="margin:0">Filtrar por campeonato</label><select id="gf"><option value="">Todos</option></select></div>
 <div id="gbox"></div>
+<div id="gfotos" style="margin-top:28px"></div>
 <div class="grid" id="grid" hidden></div><p class="sub" id="gmsg" hidden></p>
 </div></section>
 
@@ -341,7 +343,7 @@ mine.forEach(function(r){
 var d=E("div","rsv");
 d.appendChild(E("b","",r.code));d.appendChild(E("div","meta",resTxt(r)));
 if(r.enlace){var a=E("a","btn","Abrir mis fotos en Google Fotos →");a.href=r.enlace;a.target="_blank";a.rel="noopener noreferrer";a.style.marginTop="12px";d.appendChild(a)}
-else d.appendChild(E("p","note","Tus fotos todavía no están disponibles. Te avisaremos por correo cuando estén listas."));
+else d.appendChild(E("p","note","Si el fotógrafo te envía un enlace de Google Fotos, aparecerá aquí."));
 box.appendChild(d)})}
 function drawGalAdmin(box,c){
 if(galDirty&&box.firstChild)return;
@@ -356,15 +358,17 @@ av.appendChild(cb);av.appendChild(E("span","","Avisar al cliente por correo al g
 bar.appendChild(q);box.appendChild(bar);box.appendChild(av);
 var rows=E("div");box.appendChild(rows);
 list.forEach(function(r){
-var row=E("div","rsv");row.dataset.q=(r.nombre+" "+r.email+" "+r.code).toLowerCase();
+var row=E("div","rsv");row.dataset.q=(r.nombre+" "+r.email+" "+r.code+" "+(r.dorsal||"")).toLowerCase();
 row.appendChild(E("b","",r.nombre+" · "+r.code));
 row.appendChild(E("div","meta",r.email+" · "+resTxt(r)+" · "+(r.estado==="pagada"?"Pagada":"Pendiente de pago")));
 var inp=E("input");inp.type="text";inp.placeholder="https://photos.app.goo.gl/…";inp.value=r.enlace||"";inp.setAttribute("aria-label","Enlace de Google Fotos de "+r.nombre);inp.oninput=function(){galDirty=true};
 row.appendChild(inp);
+var dor=E("input");dor.type="text";dor.maxLength=8;dor.placeholder="Dorsal (al guardar queda verificado)";dor.value=r.dorsal||"";dor.style.cssText="max-width:280px;display:block";dor.setAttribute("aria-label","Dorsal de "+r.nombre);dor.oninput=function(){galDirty=true};row.appendChild(dor);
+if(r.dorsal&&!r.dorsalOk){var dn=E("p","note","El cliente indicó el dorsal "+r.dorsal+": pendiente de verificar. Al guardar queda verificado.");dn.style.textAlign="left";row.appendChild(dn)}
 var sv=E("button","btn","Guardar");sv.type="button";sv.style.cssText="margin:8px 8px 0 0;padding:10px 20px";
 sv.onclick=async function(){
 sv.disabled=true;
-try{var res=await db.collection("reservas").doc(r.id).update({enlace:inp.value.trim(),avisar:galAv});
+try{var res=await db.collection("reservas").doc(r.id).update({enlace:inp.value.trim(),dorsal:dor.value.trim(),avisar:galAv});
 galMsg[r.id]=!inp.value.trim()?"Enlace quitado.":(res&&res.emailOk===true?"Guardado y cliente avisado por correo.":(res&&res.emailOk===false?"Guardado, pero no se pudo enviar el correo.":"Guardado."));
 galDirty=false;drawGrid()}
 catch(e){galMsg[r.id]="Error: "+e.message;sv.disabled=false;row.querySelector(".gm").textContent=galMsg[r.id]}};
@@ -564,7 +568,7 @@ var c=null;champs.forEach(function(x){if(x.id===galId)c=x});
 $("gt").textContent=c?c.n:(champs.length?"Campeonato no encontrado":"Cargando…");
 $("gd").textContent=c?(c.d||""):"";
 if(c){document.title=c.n+" · Fotos · MG Visuals"}}
-function drawAll(){fillRC();drawHero();drawTrack();drawPricing();setGal();drawGrid();drawFooter();drawCd();$("fbtn").textContent=selC&&selC.es==="soon"?"Enviar prereserva":"Confirmar reserva"}
+function drawAll(){fillRC();drawHero();drawTrack();drawPricing();setGal();drawGrid();drawFooter();drawCd();$("fbtn").textContent=selC&&selC.es==="soon"?"Enviar prereserva":"Confirmar reserva";if(window.MGVFotos)MGVFotos.tick()}
 function fillFilter(){
 var v=gf.value;gf.textContent="";
 var o=E("option","","Todos");o.value="";gf.appendChild(o);
@@ -641,6 +645,7 @@ var data={n:n,cats:Array.prototype.map.call(document.querySelectorAll("#ccats in
 try{var rr=await (ed?cc.doc(ed.id):cc.doc()).set(data);clearForm();m.textContent="Guardado."+(rr&&rr.avisoError?" Pero no se pudo enviar el aviso por correo.":(rr&&rr.avisados!=null?" Aviso enviado a "+rr.avisados+" atleta(s).":""))}
 catch(e){m.textContent="No se pudo guardar."}};
 }
+window.MGV={E:E,$:$,view:view,galId:galId,me:function(){return ME},admin:function(){return admin},res:function(){return ME?(ME.reservas||[]):[]},camp:function(){var c=null;champs.forEach(function(x){if(x.id===galId)c=x});return c}};
 $("flg").src=$("lg").src;
 loadMe();
 setInterval(function(){var g=applyEff();if(g!==lastSig){lastSig=g;pick();drawAll()}document.querySelectorAll("[data-cd]").forEach(function(e){e.textContent=cdTxt(+e.dataset.cd)})},1000);
@@ -666,7 +671,7 @@ if(!n||!s||!/^\S+@\S+\.\S+$/.test(e))return bad("Completa nombre, sexo y un emai
 if(!$("c").checked)return bad("Debes aceptar los términos y la política de privacidad.");
 err.style.display="none";btn.disabled=true;btn.textContent="Enviando…";
 try{
-var resp=await fetch("/api/reservar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({campId:selC.id,nombre:n,sexo:s,email:e,tel:$("t").value.trim(),ig:$("i").value.trim(),pruebas:ch,key:key})});
+var resp=await fetch("/api/reservar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({campId:selC.id,nombre:n,sexo:s,email:e,tel:$("t").value.trim(),ig:$("i").value.trim(),dorsal:$("dr").value.trim(),pruebas:ch,key:key})});
 var d=await resp.json().catch(function(){return{}});
 if(!resp.ok){bad(d.error||"No se pudo enviar la reserva.");if(window.mgvReload)window.mgvReload();return}
 var r=d.reserva;r.emailOk=d.emailOk;r.pagoUrl=d.pagoUrl;
@@ -701,5 +706,6 @@ reservas=s.docs.map(function(x){var o=Object.assign({},x.data()||{});o.id=x.id;r
 
 </script>
 <script src="/mosaico.js" defer></script>
+<script src="/fotos.js" defer></script>
 </body>
 </html>

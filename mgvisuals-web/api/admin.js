@@ -30,6 +30,7 @@ module.exports = async (req, res) => {
         if (!c.n) return bad("Pon un nombre al campeonato.");
         const prev = await db.get("camps", id);
         if (prev && prev.avisado) c.avisado = prev.avisado;
+        if (prev && prev.faceOn) { c.faceOn = true; c.faceTs = prev.faceTs; }
         let avisados = null, avisoError = false;
         if (b.data && b.data.avisar && c.cats.length && (c.s === "soon" || c.s === "open")) {
           try {
@@ -55,12 +56,6 @@ module.exports = async (req, res) => {
       case "foto:delete":
         if (!IDRE.test(id)) return bad("Identificador no válido");
         await db.del("fotos", id); return res.status(200).json({ ok: true });
-      case "blob:delete": {
-        const u = String(b.url || "");
-        if (!BLOB.test(u)) return bad("Archivo no válido");
-        await require("@vercel/blob").del(u);
-        return res.status(200).json({ ok: true });
-      }
       case "ajustes:set": {
         const d = b.data || {};
         await db.setKey("ajustes", { email: clip(d.email, 120), ig: clip(d.ig, 60).replace(/^@/, ""), pago: clip(d.pago, 1000) });
@@ -77,6 +72,10 @@ module.exports = async (req, res) => {
           if (!["pendiente", "pagada", "prereserva"].includes(est)) return bad("Estado no válido");
           r.estado = est;
           if (est === "pagada") r.pagadaTs = Date.now();
+        }
+        if ("dorsal" in d) {
+          const dd = clip(d.dorsal, 8).toUpperCase().replace(/[^A-Z0-9]/g, "");
+          if (dd) { r.dorsal = dd; r.dorsalOk = true; } else { delete r.dorsal; delete r.dorsalOk; }
         }
         let enlaceNuevo = false;
         if ("enlace" in d) {
