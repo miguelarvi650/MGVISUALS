@@ -73,10 +73,6 @@ module.exports = async (req, res) => {
           r.estado = est;
           if (est === "pagada") r.pagadaTs = Date.now();
         }
-        if ("dorsal" in d) {
-          const dd = clip(d.dorsal, 8).toUpperCase().replace(/[^A-Z0-9]/g, "");
-          if (dd) { r.dorsal = dd; r.dorsalOk = true; } else { delete r.dorsal; delete r.dorsalOk; }
-        }
         let enlaceNuevo = false;
         if ("enlace" in d) {
           const u = clip(d.enlace, 400);

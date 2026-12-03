@@ -15,7 +15,7 @@
     var c = m.camp(), box = document.getElementById("gfotos"); if (!c || !box) return;
     if (m.admin()) { if (st.k !== "a" + c.id) { st.k = "a" + c.id; renderAdmin(box, c); } return; }
     var mine = m.res().filter(function (r) { return r.tipo !== "prereserva" && (r.campId ? r.campId === c.id : r.camp === c.n) && r.estado === "pagada"; });
-    var key = "c" + c.id + ":" + mine.map(function (r) { return r.code + (r.dorsal || "") + (r.dorsalOk ? 1 : 0); }).join(",");
+    var key = "c" + c.id + ":" + mine.map(function (r) { return r.code; }).join(",");
     if (st.k !== key) { st.k = key; box.textContent = ""; mine.forEach(function (r) { box.appendChild(clientCard(c, r)); }); }
   }
 
@@ -61,13 +61,9 @@
     }
     // ---- subida
     var wrap = E("div", "rsv"); wrap.appendChild(E("b", "", "Subir fotos"));
-    var sel = E("select"); sel.style.cssText = "margin-top:8px;max-width:360px";
-    var o0 = E("option", "", "(sin prueba asignada)"); o0.value = ""; sel.appendChild(o0);
-    (c.pruebas || []).forEach(function (p) { var o = E("option", "", p); o.value = p; sel.appendChild(o); });
-    wrap.appendChild(sel);
-    wrap.appendChild(note("Cada cliente solo recibirá las fotos de las pruebas de su reserva (con combinadas, todas). Elige la prueba antes de subir."));
+    wrap.appendChild(note("Sube todas las fotos del campeonato juntas, sin clasificar. Cada cliente las encontrará con su cara o su dorsal."));
     var fi = E("input"); fi.type = "file"; fi.multiple = true; fi.accept = "image/jpeg,image/png,image/webp"; fi.style.marginTop = "8px"; wrap.appendChild(fi);
-    var go = btn("Subir y procesar", false, function () { run(Array.prototype.slice.call(fi.files || []), sel.value); });
+    var go = btn("Subir y procesar", false, function () { run(Array.prototype.slice.call(fi.files || [])); });
     var pend = btn("Procesar pendientes", true, function () { procesar((estado && estado.pendientes) || []); });
     wrap.appendChild(go); wrap.appendChild(pend); up.appendChild(wrap);
     function pool(items, n, fn) { var i = 0, ok = 0, ko = 0; return Promise.all(Array.apply(null, Array(n)).map(function () { return (function next() { if (i >= items.length) return; var it = items[i++]; return fn(it).then(function () { ok++; }, function () { ko++; }).then(next); })(); })).then(function () { return { ok: ok, ko: ko }; }); }
@@ -77,14 +73,14 @@
       return pool(ids, 3, function (id) { return api("process", { campId: c.id, id: id }).then(function (r) { n++; prog.textContent = "Procesando fotos… " + n + " de " + ids.length; if (r.error) throw new Error(r.error); }); })
         .then(function (r) { prog.textContent = "Procesado: " + r.ok + " correctas" + (r.ko ? ", " + r.ko + " con error (puedes reintentar con «Procesar pendientes»)" : "") + "."; return refresh(); });
     }
-    function run(files, prueba) {
+    function run(files) {
       if (!files.length) { prog.textContent = "Selecciona al menos una foto."; return; }
       go.disabled = true; var done = 0, subidas = [];
       var lotes = []; for (var i = 0; i < files.length; i += 25) lotes.push(files.slice(i, i + 25));
       (function loop(k) {
         if (k >= lotes.length) { go.disabled = false; return procesar(subidas); }
         var lote = lotes[k];
-        api("sign", { campId: c.id, prueba: prueba, files: lote.map(function (f) { return { name: f.name, type: f.type, size: f.size }; }) }).then(function (s) {
+        api("sign", { campId: c.id, files: lote.map(function (f) { return { name: f.name, type: f.type, size: f.size }; }) }).then(function (s) {
           var jobs = s.files.map(function (x, j) { return { x: x, f: lote[j] }; }).filter(function (j) { return j.x.url; });
           return pool(jobs, 4, function (j) {
             return fetch(j.x.url, { method: "PUT", headers: { "Content-Type": j.f.type }, body: j.f }).then(function (r) { if (!r.ok) throw new Error("PUT " + r.status); done++; prog.textContent = "Subiendo… " + done + " de " + files.length; });
@@ -103,7 +99,7 @@
         });
         d.fotos.forEach(function (f) {
           var fig = E("figure"); if (f.thumb) { var im = new Image(); im.src = f.thumb; im.alt = ""; im.loading = "lazy"; fig.appendChild(im); }
-          var cap = E("figcaption", "", (f.prueba || "sin prueba") + " · " + (f.estado === "listo" ? "lista" : f.estado) + (f.dorsales.length ? " · dorsal " + f.dorsales.join(", ") : "") + (f.caras ? " · " + f.caras + " cara(s)" : "") + (f.error ? " · " + f.error : ""));
+          var cap = E("figcaption", "", (f.estado === "listo" ? "lista" : f.estado) + (f.dorsales.length ? " · dorsal " + f.dorsales.join(", ") : "") + (f.caras ? " · " + f.caras + " cara(s)" : "") + (f.error ? " · " + f.error : ""));
           var l = E("label", "check"), ck = E("input"); ck.type = "checkbox"; ck.onchange = function () { sel2[f.id] = ck.checked; }; l.appendChild(ck); l.appendChild(E("span", "", f.name)); l.style.margin = "6px 10px";
           fig.appendChild(cap); fig.appendChild(l); grid.appendChild(fig);
         });
@@ -114,22 +110,22 @@
   }
 
   /* ---------------- CLIENTE ---------------- */
+  var MOTIVO = { cara: "tu cara", dorsal: "tu dorsal" };
+  function motivoTxt(m) { m = m || []; return m.length ? "Coincide por " + m.map(function (x) { return MOTIVO[x] || x; }).join(" y ") : ""; }
   function clientCard(c, r) {
     var card = E("div", "rsv"); card.style.marginTop = "18px";
-    var head = E("b", "", "Encuentra tus fotos · " + r.code); card.appendChild(head);
+    card.appendChild(E("b", "", "Encuentra tus fotos · " + r.code));
     var body = E("div"); card.appendChild(body);
-    var msg = note(""), results = E("div");
-    api("mias", { code: r.code }).then(function (d) { paint(d); }).catch(function (e) { if (e.status === 503) { card.remove(); return; } body.appendChild(note(e.message, true)); });
+    var msg = note(""), results = E("div"), di = null;
+    api("mias", { code: r.code }).then(paint).catch(function (e) { if (e.status === 503) { card.remove(); return; } body.appendChild(note(e.message, true)); });
     return card;
+    function setMsg(t, bad) { msg.textContent = t; msg.style.color = bad ? "var(--bad)" : ""; }
     function paint(d) {
       body.textContent = "";
       if (!d.hayFotos) { body.appendChild(note("El fotógrafo todavía no ha subido las fotos de este campeonato. Vuelve más tarde.")); return; }
-      // dorsal
-      var dd = E("div"); dd.appendChild(E("p", "meta", d.dorsalOk ? "Tu dorsal: " + d.dorsal + " ✓ verificado" : (d.dorsal ? "Dorsal " + d.dorsal + ": pendiente de que el fotógrafo lo verifique" : "Indica tu dorsal para encontrar también las fotos donde no se ve tu cara.")));
-      var di = E("input"); di.type = "text"; di.maxLength = 8; di.placeholder = "Tu dorsal"; di.value = d.dorsal || ""; di.style.cssText = "max-width:160px;display:inline-block;margin-right:8px";
-      dd.appendChild(di); dd.appendChild(btn("Guardar dorsal", true, function () { api("dorsal", { code: r.code, dorsal: di.value }).then(function (x) { r.dorsal = x.dorsal; r.dorsalOk = x.dorsalOk; msg.textContent = "Dorsal guardado. " + (x.dorsalOk ? "" : "El fotógrafo lo verificará."); msg.style.color = ""; }).catch(function (e) { msg.textContent = e.message; msg.style.color = "var(--bad)"; }); }));
-      body.appendChild(dd);
-      // selfie
+      body.appendChild(note("Te buscamos por tu cara (con una selfie) y por tu dorsal, y en cada foto verás por qué coincide."));
+      var lbl = E("label", "f", "Tu dorsal (opcional)"); lbl.style.marginTop = "8px"; body.appendChild(lbl);
+      di = E("input"); di.type = "text"; di.maxLength = 8; di.placeholder = "Por ejemplo 65"; di.value = d.dorsal || ""; di.style.maxWidth = "200px"; body.appendChild(di);
       if (d.face) {
         var lab = E("label", "check"), cb = E("input"); cb.type = "checkbox"; lab.appendChild(cb);
         lab.appendChild(E("span", "", "Acepto que se use mi selfie, solo de forma temporal, para buscar mis fotos mediante reconocimiento facial. La selfie no se guarda. Es una foto mía (o de mi hijo/a, de quien soy tutor)."));
@@ -137,9 +133,9 @@
         var fi = E("input"); fi.type = "file"; fi.accept = "image/*"; fi.setAttribute("capture", "user"); fi.style.display = "none";
         fi.onchange = function () { if (fi.files[0]) buscar(fi.files[0], cb.checked); fi.value = ""; };
         body.appendChild(fi);
-        body.appendChild(btn("Hacer selfie y buscar mis fotos", false, function () { if (!cb.checked) { msg.textContent = "Marca la casilla de consentimiento para usar tu selfie."; msg.style.color = "var(--bad)"; return; } fi.click(); }));
+        body.appendChild(btn("Hacer selfie y buscar mis fotos", false, function () { if (!cb.checked) { setMsg("Marca la casilla de consentimiento para usar tu selfie.", true); return; } fi.click(); }));
       }
-      if (d.dorsalOk) body.appendChild(btn("Buscar por mi dorsal", true, function () { buscar(null, false); }));
+      body.appendChild(btn("Buscar solo por mi dorsal", !!d.face, function () { if (!di.value.trim()) { setMsg("Escribe tu dorsal.", true); return; } buscar(null, false); }));
       body.appendChild(msg); body.appendChild(results);
       if (d.fotos.length) show(d.fotos);
     }
@@ -150,10 +146,14 @@
       });
     }
     function buscar(f, consent) {
-      msg.style.color = ""; msg.textContent = "Buscando tus fotos…"; results.textContent = "";
-      (f ? selfie64(f) : Promise.resolve(null)).then(function (s) { return api("buscar", { code: r.code, selfie: s, consent: !!consent }); })
-        .then(function (d) { msg.textContent = d.total ? "Hemos encontrado " + d.total + " foto(s) tuyas." : "No hemos encontrado fotos tuyas. Prueba con otra selfie (de frente y con buena luz) o añade tu dorsal."; show(d.fotos); })
-        .catch(function (e) { msg.textContent = e.message; msg.style.color = "var(--bad)"; });
+      setMsg("Buscando tus fotos…"); results.textContent = "";
+      (f ? selfie64(f) : Promise.resolve(null)).then(function (s) { return api("buscar", { code: r.code, selfie: s, consent: !!consent, dorsal: di ? di.value : undefined }); })
+        .then(function (d) {
+          var cara = d.fotos.filter(function (x) { return x.motivo.indexOf("cara") >= 0; }).length, dor = d.fotos.filter(function (x) { return x.motivo.indexOf("dorsal") >= 0; }).length;
+          setMsg(d.total ? "Hemos encontrado " + d.total + " foto(s) tuyas: " + cara + " por tu cara y " + dor + " por tu dorsal (algunas pueden coincidir por las dos)." : "No hemos encontrado fotos tuyas. Prueba con otra selfie (de frente y con buena luz) o añade tu dorsal.");
+          show(d.fotos);
+        })
+        .catch(function (e) { setMsg(e.message, true); });
     }
     function show(fotos) {
       results.textContent = "";
@@ -162,9 +162,9 @@
       var g = E("div", "grid");
       fotos.forEach(function (f) {
         var fig = E("figure"), im = new Image(); im.src = f.thumb; im.alt = "Mi foto"; im.loading = "lazy"; fig.appendChild(im);
-        fig.appendChild(E("figcaption", "", f.prueba || ""));
+        var cap = E("figcaption", "", motivoTxt(f.motivo)); cap.style.fontWeight = "700"; fig.appendChild(cap);
         var b = E("button", "del dl", "Descargar"); b.type = "button";
-        b.onclick = function () { api("url", { code: r.code, id: f.id }).then(function (x) { var a = document.createElement("a"); a.href = x.url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); }).catch(function (e) { msg.textContent = e.message; msg.style.color = "var(--bad)"; }); };
+        b.onclick = function () { api("url", { code: r.code, id: f.id }).then(function (x) { var a = document.createElement("a"); a.href = x.url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); }).catch(function (e) { setMsg(e.message, true); }); };
         fig.appendChild(b); g.appendChild(fig);
       });
       results.appendChild(g);
@@ -185,7 +185,7 @@
         var f = files[i++];
         return fetch(f.url).then(function (r) { if (!r.ok) throw new Error("No se pudo descargar " + f.name); return r.blob(); }).then(function (blob) {
           return blob.arrayBuffer().then(function (ab) {
-            var u8 = new Uint8Array(ab), crc = crc32(u8), name = (f.prueba ? f.prueba.replace(/[\\/:*?"<>|]/g, "_") + "/" : "") + String(f.name || "foto.jpg").replace(/[\\/:*?"<>|]/g, "_");
+            var u8 = new Uint8Array(ab), crc = crc32(u8), name = String(f.name || "foto.jpg").replace(/[\\/:*?"<>|]/g, "_");
             if (used[name]) { var dot = name.lastIndexOf("."); name = name.slice(0, dot > 0 ? dot : name.length) + "_" + (++used[name.toLowerCase()] || 2) + (dot > 0 ? name.slice(dot) : ""); }
             used[name] = used[name] || 1;
             var nb = enc.encode(name), h = new DataView(new ArrayBuffer(30));

@@ -19,8 +19,7 @@ async function sessionUser(req) {
   const u = await db.get("users", t.e);
   return u && u.verified && String(u.hash).slice(0, 10) === t.p ? u : null;
 }
-const allowed = (r, rec) => { const ps = r.pruebas || []; return !ps.length || (!!rec.prueba && ps.includes(rec.prueba)); };
-const pub = async (rec) => ({ id: rec.id, name: rec.name, prueba: rec.prueba || "", ts: rec.ts, thumb: await storage.presignGet(rec.thumb || rec.key, null, 3600) });
+const pub = async (rec, motivo) => ({ id: rec.id, name: rec.name, ts: rec.ts, motivo: motivo || [], thumb: await storage.presignGet(rec.thumb || rec.key, null, 3600) });
 const cleanDorsal = (v) => clip(v, 8).toUpperCase().replace(/[^A-Z0-9]/g, "");
 
 module.exports = async (req, res) => {
@@ -48,7 +47,7 @@ module.exports = async (req, res) => {
         case "sign": {
           if (need()) return;
           const files = (Array.isArray(b.files) ? b.files : []).slice(0, 50), out = [];
-          const prueba = (camp.pruebas || []).includes(b.prueba) ? b.prueba : "";
+          const prueba = "";
           for (const f of files) {
             const type = String(f.type || ""), ext = TYPES[type];
             if (!ext || !(Number(f.size) > 0 && Number(f.size) <= MAX)) { out.push({ error: "Formato o tamaño no válido (JPG, PNG o WebP, máx. 40 MB)", name: clip(f.name, 120) }); continue; }
@@ -143,52 +142,69 @@ module.exports = async (req, res) => {
     if (r.estado !== "pagada") return bad("Tu reserva aún no está pagada.", 403);
     const camp = await db.get("camps", r.campId);
     if (!camp) return bad("Campeonato no encontrado.", 404);
-    const ent = async () => { const raw = await db.redis.get("ent:" + code); return raw ? (typeof raw === "string" ? JSON.parse(raw) : raw) : []; };
-    const recsOf = async (ids) => { const all = new Map((await db.all(fx(r.campId))).map((x) => [x.id, x])); return ids.map((i) => all.get(i)).filter((x) => x && x.estado === "listo" && allowed(r, x)); };
+    const entRaw = async () => {
+      const raw = await db.redis.get("ent:" + code), v = raw ? (typeof raw === "string" ? JSON.parse(raw) : raw) : {};
+      return Array.isArray(v) ? Object.fromEntries(v.map((x) => [x, []])) : v;
+    };
+    // Si se desactiva el reconocimiento facial, dejan de valer las coincidencias que eran solo por cara.
+    const ent = async () => Object.fromEntries(Object.entries(await entRaw()).filter(([, m]) => !m.length || m.includes("dorsal") || (m.includes("cara") && camp.faceOn)));
+    const recsOf = async (ids) => { const all = new Map((await db.all(fx(r.campId))).map((x) => [x.id, x])); return ids.map((i) => all.get(i)).filter((x) => x && x.estado === "listo"); };
+    // El dorsal lo escribe el cliente. Se limita el número de cambios para evitar abusos.
+    const setDorsal = (v) => {
+      const d = cleanDorsal(v);
+      if (d === (r.dorsal || "")) return null;
+      if ((r.dorsalCambios || 0) >= 3) return "Has cambiado el dorsal demasiadas veces. Escribe al fotógrafo si te has equivocado.";
+      r.dorsal = d; r.dorsalCambios = (r.dorsalCambios || 0) + 1; return null;
+    };
     switch (a) {
       case "mias": {
-        const recs = (await recsOf(await ent())).sort((x, y) => x.ts - y.ts);
+        const e = await ent(), recs = (await recsOf(Object.keys(e))).sort((x, y) => x.ts - y.ts);
         return res.status(200).json({ ok: true, face: !!camp.faceOn && faces.enabled(), hayFotos: (await db.all(fx(r.campId))).some((x) => x.estado === "listo"),
-          dorsal: r.dorsal || "", dorsalOk: !!r.dorsalOk, fotos: await Promise.all(recs.map(pub)) });
+          dorsal: r.dorsal || "", fotos: await Promise.all(recs.map((x) => pub(x, e[x.id]))) });
       }
       case "dorsal": {
-        const d = cleanDorsal(b.dorsal);
-        if (d !== (r.dorsal || "")) { r.dorsal = d; r.dorsalOk = false; await db.put("reservas", code, r); }
-        return res.status(200).json({ ok: true, dorsal: r.dorsal || "", dorsalOk: !!r.dorsalOk });
+        const err = setDorsal(b.dorsal);
+        if (err) return bad(err, 429);
+        await db.put("reservas", code, r);
+        return res.status(200).json({ ok: true, dorsal: r.dorsal || "" });
       }
       case "buscar": {
-        if (!(await hit("rl:bus:" + code, 6, 3600))) return bad("Has hecho demasiadas búsquedas. Inténtalo en una hora.", 429);
-        let ids = new Set(), selfieBytes = null;
+        if (!(await hit("rl:bus:" + code, 8, 3600))) return bad("Has hecho demasiadas búsquedas. Inténtalo en una hora.", 429);
+        if (b.dorsal !== undefined) { const err = setDorsal(b.dorsal); if (err) return bad(err, 429); }
+        const why = {}, add = (id, m) => { (why[id] = why[id] || new Set()).add(m); };
         if (b.selfie) {
           if (!camp.faceOn || !faces.enabled()) return bad("La búsqueda por selfie no está activada en este campeonato.", 403);
           if (b.consent !== true) return bad("Debes aceptar el uso temporal de tu selfie para buscar tus fotos.");
           const m = String(b.selfie).match(/^data:image\/(?:jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/);
           if (!m || m[1].length > 5e6) return bad("La selfie no es válida o pesa demasiado.");
-          selfieBytes = await img.shrink(Buffer.from(m[1], "base64"), 1024, 85);
-          try { (await faces.search(r.campId, selfieBytes, THRESHOLD())).forEach((i) => ids.add(i)); }
+          const bytes = await img.shrink(Buffer.from(m[1], "base64"), 1024, 85);
+          try { (await faces.search(r.campId, bytes, THRESHOLD())).forEach((i) => add(i, "cara")); }
           catch (e) {
             if (/no faces|InvalidParameter/i.test((e && (e.name + " " + e.message)) || "")) return bad("No se detecta ninguna cara en la selfie. Prueba con otra foto de frente y con buena luz.");
             console.error("search", e); return bad("No se pudo hacer la búsqueda. Inténtalo de nuevo.", 502);
           }
-          selfieBytes = null; r.consentFaceTs = Date.now();
+          r.consentFaceTs = Date.now();
         }
-        if (r.dorsalOk && r.dorsal) (await db.all(fx(r.campId))).forEach((x) => { if ((x.dorsales || []).includes(r.dorsal)) ids.add(x.id); });
-        if (!selfieBytes && !b.selfie && !(r.dorsalOk && r.dorsal)) return bad("Haz una selfie o espera a que el fotógrafo verifique tu dorsal.");
-        const recs = (await recsOf([...ids])).sort((x, y) => x.ts - y.ts).slice(0, 500);
-        await db.redis.set("ent:" + code, JSON.stringify(recs.map((x) => x.id)), { ex: 90 * 86400 });
+        // una búsqueda solo por dorsal no borra las coincidencias por cara de antes
+        if (!b.selfie && camp.faceOn) Object.entries(await entRaw()).forEach(([id, m]) => { if (m.includes("cara")) add(id, "cara"); });
+        if (r.dorsal) (await db.all(fx(r.campId))).forEach((x) => { if ((x.dorsales || []).includes(r.dorsal)) add(x.id, "dorsal"); });
+        if (!b.selfie && !r.dorsal) return bad("Haz una selfie o escribe tu dorsal para buscar tus fotos.");
+        const recs = (await recsOf(Object.keys(why))).sort((x, y) => x.ts - y.ts).slice(0, 500);
+        const saved = {}; recs.forEach((x) => { saved[x.id] = [...why[x.id]]; });
+        await db.redis.set("ent:" + code, JSON.stringify(saved), { ex: 90 * 86400 });
         r.busquedas = (r.busquedas || 0) + 1; r.ultimaBusqueda = Date.now(); await db.put("reservas", code, r);
-        return res.status(200).json({ ok: true, total: recs.length, fotos: await Promise.all(recs.map(pub)) });
+        return res.status(200).json({ ok: true, total: recs.length, dorsal: r.dorsal || "", fotos: await Promise.all(recs.map((x) => pub(x, saved[x.id]))) });
       }
       case "url": {
         const id = clip(b.id, 30);
-        if (!(await ent()).includes(id)) return bad("Foto no disponible.", 403);
+        if (!Object.prototype.hasOwnProperty.call(await ent(), id)) return bad("Foto no disponible.", 403);
         const [rec] = await recsOf([id]); if (!rec) return bad("Foto no disponible.", 404);
         return res.status(200).json({ ok: true, url: await storage.presignGet(rec.key, rec.name, 300) });
       }
       case "urls": {
         if (!(await hit("rl:zip:" + code, 10, 3600))) return bad("Demasiadas descargas. Inténtalo en una hora.", 429);
-        const recs = (await recsOf(await ent())).sort((x, y) => x.ts - y.ts);
-        return res.status(200).json({ ok: true, fotos: await Promise.all(recs.map(async (x) => ({ id: x.id, name: x.name, prueba: x.prueba || "", url: await storage.presignGet(x.key, x.name, 1800) }))) });
+        const recs = (await recsOf(Object.keys(await ent()))).sort((x, y) => x.ts - y.ts);
+        return res.status(200).json({ ok: true, fotos: await Promise.all(recs.map(async (x) => ({ id: x.id, name: x.name, url: await storage.presignGet(x.key, x.name, 1800) }))) });
       }
       default: return bad("Acción no válida");
     }

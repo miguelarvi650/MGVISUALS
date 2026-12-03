@@ -89,14 +89,14 @@ Es opcional. Si no configuras Stripe, la web sigue funcionando con el pago manua
 Es opcional. Sin estas claves, la web funciona igual y los clientes reciben sus fotos con el enlace de Google Fotos de cada reserva.
 
 **Cómo funciona**
-- **Creador:** en la página del campeonato (`/campeonato/<id>`, botón **Galería** del panel) hay un apartado **Fotos del campeonato**. Eliges la prueba (400 m, 800 m…), seleccionas las fotos y pulsas **Subir y procesar**. Las fotos van directamente de tu navegador a R2 (hasta 40 MB cada una). Después se procesan: se crea una miniatura, se leen los **dorsales** con Claude y, si lo activas, se indexan las **caras** con AWS Rekognition. Deja la pestaña abierta mientras procesa; si la cierras, vuelve y pulsa **Procesar pendientes**.
-- **Cliente (con la reserva pagada):** en la página del campeonato, abajo, ve **Encuentra tus fotos**. Se hace una selfie (en el móvil abre la cámara), acepta el consentimiento y la web le muestra **solo sus fotos**. También puede indicar su dorsal. Puede descargar cada foto o **todas en un ZIP**. Sus resultados se guardan 90 días, sin repetir la selfie.
+- **Creador:** en la página del campeonato (`/campeonato/<id>`, botón **Galería** del panel) hay un apartado **Fotos del campeonato**. Seleccionas **todas las fotos del campeonato de una vez, sin clasificarlas por prueba**, y pulsas **Subir y procesar**. Las fotos van directamente de tu navegador a R2 (hasta 40 MB cada una). Después se procesan: se crea una miniatura, se leen los **dorsales** con Claude y, si lo activas, se indexan las **caras** con AWS Rekognition. Deja la pestaña abierta mientras procesa; si la cierras, vuelve y pulsa **Procesar pendientes**.
+- **Cliente (con la reserva pagada):** en la página del campeonato, abajo, ve **Encuentra tus fotos**. Se hace una selfie (en el móvil abre la cámara), acepta el consentimiento y la web le muestra **solo sus fotos**, buscadas **por su cara y por su dorsal a la vez** (el dorsal lo escribe el cliente; tú no tienes que poner ninguno). Cada foto indica **en qué coincide**: por cara, por dorsal o por las dos. Puede descargar cada foto o **todas en un ZIP**. Sus resultados se guardan 90 días, sin repetir la selfie.
 - **Reglas de privacidad que aplica la web:**
-  - Solo con **reserva pagada** y solo las fotos de **las pruebas de su reserva** (con combinadas, todas). Las fotos sin prueba asignada no se entregan a quien contrató pruebas concretas.
+  - Solo con **reserva pagada**. Como las fotos no se clasifican por prueba, cada cliente recibe **todas las fotos del campeonato en las que aparece** (por cara o por dorsal), aunque no coincidan con las pruebas que contrató.
   - La **selfie nunca se guarda**: se envía a Rekognition solo para buscar y se descarta.
   - El bucket de R2 es **privado**. Las fotos se sirven con enlaces temporales que solo se generan para quien tiene permiso.
-  - El **dorsal** que escribe el cliente queda pendiente hasta que el creador lo **verifica** (al guardarlo en la lista de reservas de la galería). Así nadie puede ver fotos de otro dorsal.
-  - Límite de 6 búsquedas por hora y reserva.
+  - El **dorsal** lo escribe el propio cliente y se usa al momento, sin que tengas que verificar nada. Para evitar que alguien pruebe números ajenos, solo se puede cambiar **3 veces** por reserva, y en la lista de reservas de la galería se te avisa si **dos clientes indican el mismo dorsal**.
+  - Límite de 8 búsquedas por hora y reserva.
   - El creador puede **eliminar fotos** (se borran también sus datos faciales) y **eliminar todos los datos faciales** de un campeonato con un botón.
 
 **Configuración**
@@ -127,7 +127,7 @@ Es opcional. Sin estas claves, la web funciona igual y los clientes reciben sus 
 - Pide asesoramiento a un abogado o delegado de protección de datos antes de activar el reconocimiento facial con público real. Esto no es asesoramiento legal.
 - La web activa el reconocimiento facial **solo si el creador lo confirma** en cada campeonato, y permite borrar todos los datos faciales cuando termine el plazo que decidas.
 
-**Limitaciones:** el reconocimiento facial no es perfecto (puede fallar o confundir a personas parecidas), por eso el cliente solo ve lo que encuentra y siempre puede usar su enlace de Google Fotos como alternativa. El ZIP se crea en el navegador del cliente: con cientos de fotos grandes puede tardar y conviene usar Wi-Fi.
+**Limitaciones:** el reconocimiento facial no es perfecto (puede fallar o confundir a personas parecidas), por eso el cliente solo ve lo que encuentra y siempre puede usar su enlace de Google Fotos como alternativa. La lectura de dorsales con IA tampoco es infalible: un dorsal tapado o de lado puede no leerse. El ZIP se crea en el navegador del cliente: con cientos de fotos grandes puede tardar y conviene usar Wi-Fi.
 
 ## Cómo funciona cada cosa
 - **Plazas:** cada reserva descuenta una plaza de la fase actual. Cuando se agotan las plazas de todos los tipos de esa fase, pasa sola a la siguiente (el precio sube). Si solo se agota un tipo (individuales o combinadas), esa opción da "plazas agotadas" hasta que subas la fase a mano.

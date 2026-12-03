@@ -357,18 +357,18 @@ var av=E("label","check"),cb=E("input");cb.type="checkbox";cb.checked=galAv;cb.o
 av.appendChild(cb);av.appendChild(E("span","","Avisar al cliente por correo al guardar un enlace nuevo"));
 bar.appendChild(q);box.appendChild(bar);box.appendChild(av);
 var rows=E("div");box.appendChild(rows);
+var dup={};list.forEach(function(r){if(r.dorsal)dup[r.dorsal]=(dup[r.dorsal]||0)+1});
 list.forEach(function(r){
 var row=E("div","rsv");row.dataset.q=(r.nombre+" "+r.email+" "+r.code+" "+(r.dorsal||"")).toLowerCase();
 row.appendChild(E("b","",r.nombre+" · "+r.code));
 row.appendChild(E("div","meta",r.email+" · "+resTxt(r)+" · "+(r.estado==="pagada"?"Pagada":"Pendiente de pago")));
 var inp=E("input");inp.type="text";inp.placeholder="https://photos.app.goo.gl/…";inp.value=r.enlace||"";inp.setAttribute("aria-label","Enlace de Google Fotos de "+r.nombre);inp.oninput=function(){galDirty=true};
 row.appendChild(inp);
-var dor=E("input");dor.type="text";dor.maxLength=8;dor.placeholder="Dorsal (al guardar queda verificado)";dor.value=r.dorsal||"";dor.style.cssText="max-width:280px;display:block";dor.setAttribute("aria-label","Dorsal de "+r.nombre);dor.oninput=function(){galDirty=true};row.appendChild(dor);
-if(r.dorsal&&!r.dorsalOk){var dn=E("p","note","El cliente indicó el dorsal "+r.dorsal+": pendiente de verificar. Al guardar queda verificado.");dn.style.textAlign="left";row.appendChild(dn)}
+if(r.dorsal){var dn=E("p","note","Dorsal indicado por el cliente: "+r.dorsal+(dup[r.dorsal]>1?" ⚠ repetido en "+dup[r.dorsal]+" reservas":"")+(r.busquedas?" · búsquedas: "+r.busquedas:""));dn.style.textAlign="left";if(dup[r.dorsal]>1)dn.style.color="var(--bad)";row.appendChild(dn)}
 var sv=E("button","btn","Guardar");sv.type="button";sv.style.cssText="margin:8px 8px 0 0;padding:10px 20px";
 sv.onclick=async function(){
 sv.disabled=true;
-try{var res=await db.collection("reservas").doc(r.id).update({enlace:inp.value.trim(),dorsal:dor.value.trim(),avisar:galAv});
+try{var res=await db.collection("reservas").doc(r.id).update({enlace:inp.value.trim(),avisar:galAv});
 galMsg[r.id]=!inp.value.trim()?"Enlace quitado.":(res&&res.emailOk===true?"Guardado y cliente avisado por correo.":(res&&res.emailOk===false?"Guardado, pero no se pudo enviar el correo.":"Guardado."));
 galDirty=false;drawGrid()}
 catch(e){galMsg[r.id]="Error: "+e.message;sv.disabled=false;row.querySelector(".gm").textContent=galMsg[r.id]}};
