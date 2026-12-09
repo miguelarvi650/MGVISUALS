@@ -64,7 +64,7 @@ module.exports = async (req, res) => {
       }
       const code = (pre ? "PRE-" : "MGV-") + Date.now().toString(36).toUpperCase().slice(-6) + crypto.randomBytes(2).toString("hex").toUpperCase();
       r = { code, tipo: pre ? "prereserva" : "reserva", abre: c.abre || 0, camp: c.n, campId: c.id, fecha: c.d || "", nombre, sexo, email,
-        tel: clip(b.tel, 40), ig: clip(b.ig, 60), dorsal: clip(b.dorsal, 8).toUpperCase().replace(/[^A-Z0-9]/g, ""), pack, pruebas: ch, precio, estado: pre ? "prereserva" : "pendiente", ts: now };
+        tel: clip(b.tel, 40), ig: clip(b.ig, 60), pack, pruebas: ch, precio, estado: pre ? "prereserva" : "pendiente", ts: now };
       await db.put("reservas", code, r);
       if (pre) await db.redis.sadd("pre:" + c.id, email);
     } finally { await db.redis.del(lock); }

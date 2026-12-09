@@ -54,7 +54,8 @@ Después: **Deployments → ⋯ → Redeploy**.
 | `/` | Inicio: portada, campeonatos, tarifas y formulario de reserva |
 | `/cuenta` | Cuenta del atleta: entrar, crear cuenta, sus reservas, sus datos y su categoría |
 | `/admin` | Acceso y panel del creador |
-| `/campeonato/<id>` | Mis fotos: el cliente ve su enlace; el creador ve todas las reservas y asigna enlaces |
+| `/fotos` | Mis fotos: lista de campeonatos con fotos abiertas (para todo el mundo) |
+| `/campeonato/<id>` | Galería de un campeonato: el cliente escribe la contraseña y busca sus fotos; el creador sube fotos, crea la contraseña y envía los avisos |
 
 En el panel del creador, cada campeonato tiene un botón **Galería**: abre su página y su dirección se puede copiar y mandar a los atletas.
 Las direcciones se configuran en `vercel.json`; no lo borres.
@@ -86,17 +87,18 @@ Es opcional. Si no configuras Stripe, la web sigue funcionando con el pago manua
 - Stripe te pedirá datos de tu negocio y que tu web tenga condiciones de venta y política de devoluciones. Estos textos los tienes que redactar tú.
 
 ## Fotos en Cloudflare R2 + búsqueda por selfie y dorsal
-Es opcional. Sin estas claves, la web funciona igual y los clientes reciben sus fotos con el enlace de Google Fotos de cada reserva.
+Es opcional. Sin estas claves, la web funciona igual, pero no habrá entrega de fotos desde la web.
 
 **Cómo funciona**
-- **Creador:** en la página del campeonato (`/campeonato/<id>`, botón **Galería** del panel) hay un apartado **Fotos del campeonato**. Seleccionas **todas las fotos del campeonato de una vez, sin clasificarlas por prueba**, y pulsas **Subir y procesar**. Las fotos van directamente de tu navegador a R2 (hasta 40 MB cada una). Después se procesan: se crea una miniatura, se leen los **dorsales** con Claude y, si lo activas, se indexan las **caras** con AWS Rekognition. Deja la pestaña abierta mientras procesa; si la cierras, vuelve y pulsa **Procesar pendientes**.
-- **Cliente (con la reserva pagada):** en la página del campeonato, abajo, ve **Encuentra tus fotos**. Se hace una selfie (en el móvil abre la cámara), acepta el consentimiento y la web le muestra **solo sus fotos**, buscadas **por su cara y por su dorsal a la vez** (el dorsal lo escribe el cliente; tú no tienes que poner ninguno). Cada foto indica **en qué coincide**: por cara, por dorsal o por las dos. Puede descargar cada foto o **todas en un ZIP**. Sus resultados se guardan 90 días, sin repetir la selfie.
+- **Creador:** en la página del campeonato (`/campeonato/<id>`, botón **Galería** del panel) hay un apartado **Fotos del campeonato**. Seleccionas **todas las fotos del campeonato de una vez, sin clasificarlas**, y pulsas **Subir y procesar**. Las fotos van directamente de tu navegador a R2 (hasta 40 MB cada una). Después se procesan: se crea una miniatura, se leen los **dorsales** con Claude y, si lo activas, se indexan las **caras** con AWS Rekognition. Deja la pestaña abierta mientras procesa; si la cierras, vuelve y pulsa **Procesar pendientes**.
+- **Contraseña de las fotos:** en esa misma página, tú creas (o generas) la contraseña de cada campeonato. Hasta que no la crees, las fotos no se pueden ver. Si la cambias, quien ya había entrado tendrá que escribir la nueva; si pulsas **Cerrar la galería**, nadie podrá entrar.
+- **Avisar a los clientes:** el botón **Enviar correo a los clientes** envía un correo con el enlace de la galería y la contraseña a los clientes con **reserva pagada** de ese campeonato (un solo correo con copia oculta). **Solo se envía cuando tú lo pulsas**, y puedes pulsarlo todas las veces que quieras (por ejemplo, una vez por cada día de competición, con un mensaje opcional como «Ya están las fotos del sábado»). Verás el historial de envíos.
+- **Cualquier persona, con o sin cuenta:** en el menú **Mis fotos** (o desde la tarjeta del campeonato) elige el campeonato, escribe la contraseña que le enviaste y busca sus fotos **por su cara (selfie) y por su dorsal a la vez**. El dorsal lo escribe ella; tú no tienes que poner ninguno. Cada foto indica **en qué coincide**: por cara, por dorsal o por las dos. Puede descargar cada foto o **todas en un ZIP**. Sus resultados se guardan 90 días en su navegador, sin repetir la selfie.
 - **Reglas de privacidad que aplica la web:**
-  - Solo con **reserva pagada**. Como las fotos no se clasifican por prueba, cada cliente recibe **todas las fotos del campeonato en las que aparece** (por cara o por dorsal), aunque no coincidan con las pruebas que contrató.
+  - Quien entra con la contraseña recibe **todas las fotos del campeonato en las que aparece** (por cara o por dorsal). Como no hay cuenta ni reserva de por medio, **la contraseña es lo que controla quién puede ver las fotos**: envíala solo a quien haya pagado.
   - La **selfie nunca se guarda**: se envía a Rekognition solo para buscar y se descarta.
   - El bucket de R2 es **privado**. Las fotos se sirven con enlaces temporales que solo se generan para quien tiene permiso.
-  - El **dorsal** lo escribe el propio cliente y se usa al momento, sin que tengas que verificar nada. Para evitar que alguien pruebe números ajenos, solo se puede cambiar **3 veces** por reserva, y en la lista de reservas de la galería se te avisa si **dos clientes indican el mismo dorsal**.
-  - Límite de 8 búsquedas por hora y reserva.
+  - El **dorsal** lo escribe cada persona y se usa al momento, sin que nadie lo verifique. Cualquiera con la contraseña podría escribir el dorsal de otra persona y ver sus fotos; por eso la contraseña es solo para clientes. Hay un máximo de búsquedas por hora y sesión.
   - El creador puede **eliminar fotos** (se borran también sus datos faciales) y **eliminar todos los datos faciales** de un campeonato con un botón.
 
 **Configuración**
@@ -127,13 +129,13 @@ Es opcional. Sin estas claves, la web funciona igual y los clientes reciben sus 
 - Pide asesoramiento a un abogado o delegado de protección de datos antes de activar el reconocimiento facial con público real. Esto no es asesoramiento legal.
 - La web activa el reconocimiento facial **solo si el creador lo confirma** en cada campeonato, y permite borrar todos los datos faciales cuando termine el plazo que decidas.
 
-**Limitaciones:** el reconocimiento facial no es perfecto (puede fallar o confundir a personas parecidas), por eso el cliente solo ve lo que encuentra y siempre puede usar su enlace de Google Fotos como alternativa. La lectura de dorsales con IA tampoco es infalible: un dorsal tapado o de lado puede no leerse. El ZIP se crea en el navegador del cliente: con cientos de fotos grandes puede tardar y conviene usar Wi-Fi.
+**Limitaciones:** el reconocimiento facial no es perfecto (puede fallar o confundir a personas parecidas), por eso conviene que el cliente también escriba su dorsal. La lectura de dorsales con IA tampoco es infalible: un dorsal tapado o de lado puede no leerse. El ZIP se crea en el navegador del cliente: con cientos de fotos grandes puede tardar y conviene usar Wi-Fi.
 
 ## Cómo funciona cada cosa
 - **Plazas:** cada reserva descuenta una plaza de la fase actual. Cuando se agotan las plazas de todos los tipos de esa fase, pasa sola a la siguiente (el precio sube). Si solo se agota un tipo (individuales o combinadas), esa opción da "plazas agotadas" hasta que subas la fase a mano.
 - **Abren pronto:** pones la fecha y hora de apertura. Hay cuenta atrás y prereserva (sin pago). Quien prereserva puede reservar **1 hora antes**; el servidor lo comprueba por su email.
 - **Reservas:** en el panel, filtra por campeonato, prueba o estado. **Marcar pagada** envía el correo de confirmación. Se puede exportar a CSV.
-- **Entrega de fotos:** cada reserva tiene su propio **enlace de Google Fotos**. El creador lo pega en la página de galería del campeonato (`/campeonato/<id>`, botón **Galería** del panel), donde ve todas las reservas de ese campeonato y puede buscar por nombre, correo o código. Si deja marcada la casilla, el cliente recibe un correo con su enlace. El cliente solo ve **su** enlace: en su cuenta (Mis reservas) y en la página del campeonato; nadie más puede verlo. Los enlaces deben ser de `photos.app.goo.gl` o `photos.google.com`.
+- **Entrega de fotos:** con R2 configurado, mediante la contraseña de cada campeonato y el botón de aviso por correo (ver la sección de fotos más abajo). El enlace de Google Fotos por reserva ya no existe.
 - **Cuentas de atletas:** se crean en `/cuenta` con nombre, email, categoría (SUB 16, SUB 20, SUB 23 o Absoluta) y datos de contacto. Para que nadie pueda usar el correo de otra persona, el atleta recibe un correo y, al abrir el enlace, **elige su contraseña** (mínimo 8 caracteres; se guarda cifrada). Después puede:
   - Ver **todas sus reservas y prereservas**, incluidas las que hizo antes de registrarse con ese mismo correo, y descargar el justificante en PDF.
   - **Modificar sus datos y su categoría**, cambiar la contraseña o eliminar la cuenta.

@@ -2,7 +2,6 @@ const db = require("../lib/db");
 const mail = require("../lib/mail");
 const { isAdmin } = require("../lib/auth");
 const U = require("../lib/users");
-const GFOTOS = /^https:\/\/(photos\.app\.goo\.gl|photos\.google\.com)\/[^\s]{3,380}$/i;
 const IDRE = /^[a-z0-9-]{4,40}$/i;
 const BLOB = /^https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\//i;
 const clip = (v, n) => String(v == null ? "" : v).trim().slice(0, n);
@@ -31,6 +30,8 @@ module.exports = async (req, res) => {
         const prev = await db.get("camps", id);
         if (prev && prev.avisado) c.avisado = prev.avisado;
         if (prev && prev.faceOn) { c.faceOn = true; c.faceTs = prev.faceTs; }
+        if (prev && prev.fotoPassEnc) { c.fotoPassEnc = prev.fotoPassEnc; c.fotoTs = prev.fotoTs; }
+        if (prev && prev.envios) c.envios = prev.envios;
         let avisados = null, avisoError = false;
         if (b.data && b.data.avisar && c.cats.length && (c.s === "soon" || c.s === "open")) {
           try {
@@ -73,17 +74,7 @@ module.exports = async (req, res) => {
           r.estado = est;
           if (est === "pagada") r.pagadaTs = Date.now();
         }
-        let enlaceNuevo = false;
-        if ("enlace" in d) {
-          const u = clip(d.enlace, 400);
-          if (u && !GFOTOS.test(u)) return bad("Pega un enlace de Google Fotos (empieza por https://photos.app.goo.gl o https://photos.google.com).");
-          enlaceNuevo = !!u && u !== r.enlace;
-          if (u) { r.enlace = u; r.enlaceTs = Date.now(); } else { delete r.enlace; delete r.enlaceTs; }
-        }
         await db.put("reservas", id, r);
-        if (enlaceNuevo && d.avisar) {
-          try { await mail.fotos(r, (await db.getKey("ajustes")) || {}); emailOk = true; } catch (e) { console.error("email fotos", e); emailOk = false; }
-        }
         if ("estado" in d && est === "pagada" && was !== "pagada" && r.tipo !== "prereserva") {
           try { await mail.confirmada(r, (await db.getKey("ajustes")) || {}); emailOk = true; } catch (e) { console.error("email confirmada", e); emailOk = false; }
         }

@@ -35,4 +35,5 @@ const makePayloadToken = (obj, ttl) => {
 const userCookie = (req) => readToken(cookies(req).mgv_user);
 const setUserCookie = (res, t) => res.setHeader("Set-Cookie", "mgv_user=" + encodeURIComponent(t) + FLAGS + "; Max-Age=2592000");
 const clearUserCookie = (res) => res.setHeader("Set-Cookie", "mgv_user=" + FLAGS + "; Max-Age=0");
-module.exports = { makeToken, isAdmin, setCookie, clearCookie, safeEq, makePayloadToken, readToken, userCookie, setUserCookie, clearUserCookie };
+const setNamedCookie = (res, name, value, maxAge) => res.setHeader("Set-Cookie", name + "=" + encodeURIComponent(value) + FLAGS + "; Max-Age=" + maxAge);
+module.exports = { makeToken, isAdmin, setCookie, clearCookie, safeEq, makePayloadToken, readToken, userCookie, setUserCookie, clearUserCookie, cookies, setNamedCookie };
