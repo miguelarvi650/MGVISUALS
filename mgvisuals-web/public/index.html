@@ -190,7 +190,7 @@ h1 em,h2 em{font-style:italic;background:var(--text);color:var(--bg);padding:0 .
 <div class="track" id="track"></div>
 </div></section>
 
-<section id="precios" data-view="home"><div class="wrap"><p class="eyebrow">Tarifas</p><h2>Reserva pronto, <em>paga menos</em></h2><p class="sub" id="ptitle"></p><div id="pbox"></div><div class="center"><a class="btn" href="#reservas">Reservar mis fotos →</a></div></div></section>
+<section id="precios" data-view="home"><div class="wrap"><p class="eyebrow">Tarifas</p><h2>Asegura tus <em>recuerdos</em></h2><p class="sub" id="ptitle"></p><div id="pbox"></div><div class="center"><a class="btn" href="#reservas">Reservar mis fotos →</a></div></div></section>
 
 <section id="reservas" data-view="home"><div class="wrap">
 <div class="center" style="margin:0 0 24px"><p class="eyebrow">Último paso</p>
@@ -307,7 +307,7 @@ var r0=pk.querySelector("input");if(r0)r0.checked=true;drawPruebas()}
 function drawPricing(){
 var c=selC,pb=$("pbox");pb.textContent="";
 if(!c||!(c.fases||[]).length){$("ptitle").textContent="Los precios se publicarán pronto.";drawPacks();return}
-$("ptitle").textContent="🏆 "+c.n+" · El precio sube en cada fase y las plazas son limitadas.";
+$("ptitle").textContent="🏆 "+c.n+(c.fases.length>1?" · El precio puede subir en cada fase y las plazas son limitadas.":" · Plazas limitadas.");
 var n=c.fase||0;
 [["Pruebas individuales",["p1","p2","p3"],["1 prueba","2 pruebas","3 pruebas"],"q1"],["Pruebas combinadas",["pc"],["Combinadas"],"qc"]].forEach(function(g){
 var gr=E("div","group"),q=c.fases[n]?c.fases[n][g[3]]:"",st=E("p","stock","Quedan ");
