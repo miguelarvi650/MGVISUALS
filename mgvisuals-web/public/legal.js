@@ -6,12 +6,12 @@
    ============================================================================ */
 var MGV_LEGAL = {
   // --- Tus datos (obligatorios por la LSSI y el RGPD) ---
-  nombre:    "COMPLETAR: tu nombre y apellidos",
-  nif:       "COMPLETAR: tu NIF",
-  domicilio: "COMPLETAR: tu dirección postal completa",
-  email:     "COMPLETAR: tu email de contacto",
+  nombre:    "Miguel Arias Vivar",
+  nif:       "",
+  domicilio: "",
+  email:     "mgvisualsmedia6@gmail.com",
   telefono:  "",                 // opcional: déjalo vacío si no quieres ponerlo
-  instagram: "",                 // opcional, por ejemplo "@tuusuario"
+  instagram: "@mgvisuals.media",                 // opcional, por ejemplo "@tuusuario"
 
   // --- Datos de la web ---
   marca: "MG Visuals Media",
@@ -21,8 +21,8 @@ var MGV_LEGAL = {
   // --- Condiciones que TÚ decides (revísalas: son compromisos que adquieres) ---
   iva:             "Los precios indicados incluyen IVA.",
   cancelacionDias: "7",   // hasta cuántos días antes del campeonato se puede cancelar con devolución íntegra
-  entregaDias:     "30",  // plazo aproximado (en días) para entregar las fotos tras el campeonato
-  galeriaMeses:    "12",  // meses que la galería de fotos estará disponible
+  entregaDias:     "1",  // plazo aproximado (en días) para entregar las fotos tras el campeonato
+  galeriaMeses:    "3",  // meses que la galería de fotos estará disponible
 
   // --- Funciones que usas realmente (true = se explican en los textos) ---
   galeria: true,   // galería de fotos con contraseña
