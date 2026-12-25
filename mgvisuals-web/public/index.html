@@ -332,7 +332,10 @@ $("ptitle").textContent="🏆 "+c.n+(c.fases.length>1?" · El precio puede subir
 var n=c.fase||0;
 [["Pruebas individuales",["p1","p2","p3"],["1 prueba","2 pruebas","3 pruebas"],"q1"],["Pruebas combinadas",["pc"],["Combinadas"],"qc"]].forEach(function(g){
 var gr=E("div","group"),q=c.fases[n]?c.fases[n][g[3]]:"",st=E("p","stock","Quedan ");
-gr.appendChild(E("h3","",g[0]));st.appendChild(E("b","",q===""||q==null?"—":q));st.appendChild(document.createTextNode(" plazas a este precio"));gr.appendChild(st);
+gr.appendChild(E("h3","",g[0]));
+var hayPrecio=g[1].some(function(k){var v=c.fases[n]?c.fases[n][k]:"";return v!==""&&v!=null});
+if(q===""||q==null){st.textContent="Todavía quedan plazas disponibles"}else{st.appendChild(E("b","",q));st.appendChild(document.createTextNode(" plazas a este precio"))}
+if(hayPrecio)gr.appendChild(st);
 var ph=E("div","phases");
 c.fases.forEach(function(f,i){
 var p=E("div","phase"+(i===n?" now":i<n?" sold":"")),t=E("div","t");
