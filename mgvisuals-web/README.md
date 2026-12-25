@@ -52,7 +52,7 @@ Después: **Deployments → ⋯ → Redeploy**.
 | Dirección | Qué es |
 |---|---|
 | `/` | Inicio: portada, campeonatos, tarifas y formulario de reserva |
-| `/cuenta` | Cuenta del atleta: entrar, crear cuenta, sus reservas, sus datos y su categoría |
+| `/cuenta` | Cuenta del atleta: entrar, crear cuenta, sus reservas, sus datos y su categoría (se calcula con su fecha de nacimiento) |
 | `/admin` | Acceso y panel del creador |
 | `/fotos` | Mis fotos: lista de campeonatos con fotos abiertas (para todo el mundo) |
 | `/campeonato/<id>` | Galería de un campeonato: el cliente escribe la contraseña y busca sus fotos; el creador sube fotos, crea la contraseña y envía los avisos |
@@ -131,6 +131,15 @@ Es opcional. Sin estas claves, la web funciona igual, pero no habrá entrega de 
 
 **Limitaciones:** el reconocimiento facial no es perfecto (puede fallar o confundir a personas parecidas), por eso conviene que el cliente también escriba su dorsal. La lectura de dorsales con IA tampoco es infalible: un dorsal tapado o de lado puede no leerse. El ZIP se crea en el navegador del cliente: con cientos de fotos grandes puede tardar y conviene usar Wi-Fi.
 
+## Categorías por año de nacimiento
+Las categorías las defines tú en **Acceso creador → Ajustes → Categorías por año de nacimiento**: para cada una pones el **nombre** y los años de nacimiento que abarca (**desde** y **hasta**, ambos incluidos; vacío = sin límite). Puedes añadir, quitar y renombrar las que quieras. Si un año encaja en dos categorías, gana la primera de la lista. Al instalar la web vienen cuatro de ejemplo (SUB 16 desde 2011, SUB 20 de 2007 a 2010, SUB 23 de 2004 a 2006 y Absoluta hasta 2003): **revísalas y ajústalas a tu temporada**.
+
+- **Al crear la cuenta**, el atleta escribe su **fecha de nacimiento** y la web le muestra su categoría al momento. No la elige él.
+- **La categoría no se guarda: se calcula** siempre con su fecha de nacimiento y las categorías actuales. Por eso, **si cambias los años (o añades o quitas categorías), la categoría de todos los atletas se actualiza sola**, sin que nadie tenga que hacer nada. Si borras una categoría, quien solo encajaba ahí se queda sin categoría hasta que añadas otra que lo cubra.
+- **Avisos de campeonatos:** al crear un campeonato marcas sus categorías (las casillas salen de tu lista) y el aviso llega a los atletas que tienen esa categoría **en ese momento**.
+- **Cuentas antiguas** (creadas antes de este cambio, sin fecha de nacimiento): conservan la categoría que eligieron hasta que añadan su fecha en «Mis datos».
+- **Menores de 14 años:** si la fecha indica menos de 14 años, la cuenta debe crearla su padre, madre o tutor, y se pide marcar una casilla. Aun así, estás guardando la fecha de nacimiento de menores: actualiza tu política de privacidad y consúltalo con tu gestor o abogado.
+
 ## Gastos de gestión de la reserva (opcional)
 En **Acceso creador → Ajustes** puedes activar unos **gastos de gestión de la reserva** para que, tras la comisión de Stripe, te llegue el precio que has puesto. Pones un **porcentaje** y un **importe fijo** (por ejemplo 1,5 % + 0,25 €: consulta tu comisión real en tu cuenta de Stripe) y el panel te enseña un ejemplo en vivo.
 
@@ -154,9 +163,9 @@ En **Acceso creador → Ajustes** puedes activar unos **gastos de gestión de la
 - **Abren pronto:** pones la fecha y hora de apertura. Hay cuenta atrás y prereserva (sin pago). Quien prereserva puede reservar **1 hora antes**; el servidor lo comprueba por su email.
 - **Reservas:** en el panel, filtra por campeonato, prueba o estado. **Marcar pagada** envía el correo de confirmación. Se puede exportar a CSV.
 - **Entrega de fotos:** con R2 configurado, mediante la contraseña de cada campeonato y el botón de aviso por correo (ver la sección de fotos más abajo). El enlace de Google Fotos por reserva ya no existe.
-- **Cuentas de atletas:** se crean en `/cuenta` con nombre, email, categoría (SUB 16, SUB 20, SUB 23 o Absoluta) y datos de contacto. Para que nadie pueda usar el correo de otra persona, el atleta recibe un correo y, al abrir el enlace, **elige su contraseña** (mínimo 8 caracteres; se guarda cifrada). Después puede:
+- **Cuentas de atletas:** se crean en `/cuenta` con nombre, email, **fecha de nacimiento** y datos de contacto; la categoría se asigna sola (ver «Categorías por año de nacimiento»). Para que nadie pueda usar el correo de otra persona, el atleta recibe un correo y, al abrir el enlace, **elige su contraseña** (mínimo 8 caracteres; se guarda cifrada). Después puede:
   - Ver **todas sus reservas y prereservas**, incluidas las que hizo antes de registrarse con ese mismo correo, y descargar el justificante en PDF.
-  - **Modificar sus datos y su categoría**, cambiar la contraseña o eliminar la cuenta.
+  - **Modificar sus datos** (si corrige la fecha de nacimiento, su categoría se recalcula), cambiar la contraseña o eliminar la cuenta.
   - Recuperar la contraseña con un enlace por correo ("He olvidado mi contraseña").
   - Reservar **sin cuenta**: no es obligatoria. Con la sesión iniciada, el formulario sale rellenado.
 - **Avisos por categoría:** al crear un campeonato en el panel, marca sus categorías y deja activada la casilla "Avisar por correo". Se envía un correo (con copia oculta) a los atletas verificados de esas categorías que tengan los avisos activados: si el campeonato está en "Abren pronto", les dice cuándo abren las reservas y que ya pueden prereservar y entrar 1 hora antes; si ya está abierto, que ya pueden reservar. En cada correo hay un enlace a su cuenta para desactivar los avisos. Al editar un campeonato, la casilla viene desmarcada para no avisar dos veces.

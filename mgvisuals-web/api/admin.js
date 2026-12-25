@@ -6,12 +6,12 @@ const IDRE = /^[a-z0-9-]{4,40}$/i;
 const BLOB = /^https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\//i;
 const clip = (v, n) => String(v == null ? "" : v).trim().slice(0, n);
 const num = (v) => (v === "" || v == null || isNaN(Number(v)) ? "" : Number(v));
-function cleanCamp(d) {
+function cleanCamp(d, catIds) {
   const fases = (Array.isArray(d.fases) ? d.fases : []).slice(0, 3).map((f) => ({ p1: num(f.p1), p2: num(f.p2), p3: num(f.p3), pc: num(f.pc), q1: num(f.q1), qc: num(f.qc) }));
   const s = ["open", "soon", "done", "closed"].includes(d.s) ? d.s : "open";
   return { n: clip(d.n, 120), d: clip(d.d, 120), s, fase: Math.max(0, Math.min(Number(d.fase) || 0, Math.max(fases.length - 1, 0))), fases,
     pruebas: (Array.isArray(d.pruebas) ? d.pruebas : []).slice(0, 60).map((x) => clip(x, 60)).filter(Boolean),
-    cats: [...new Set((Array.isArray(d.cats) ? d.cats : []).filter((x) => U.CATS.includes(x)))],
+    cats: [...new Set((Array.isArray(d.cats) ? d.cats : []).filter((x) => catIds.includes(x)))],
     abre: s === "soon" && Number(d.abre) > 0 ? Number(d.abre) : 0, ts: Number(d.ts) || Date.now() };
 }
 module.exports = async (req, res) => {
@@ -25,7 +25,8 @@ module.exports = async (req, res) => {
     switch (b.action) {
       case "camp:set": {
         if (!IDRE.test(id)) return bad("Identificador no válido");
-        const c = cleanCamp(b.data || {});
+        const cats = U.catList(((await db.getKey("ajustes")) || {}).categorias);
+        const c = cleanCamp(b.data || {}, cats.map((x) => x.id));
         if (!c.n) return bad("Pon un nombre al campeonato.");
         const prev = await db.get("camps", id);
         if (prev && prev.avisado) c.avisado = prev.avisado;
@@ -35,9 +36,10 @@ module.exports = async (req, res) => {
         let avisados = null, avisoError = false;
         if (b.data && b.data.avisar && c.cats.length && (c.s === "soon" || c.s === "open")) {
           try {
-            const to = (await db.all("users")).filter((u) => u.verified && u.avisos && c.cats.includes(u.cat)).map((u) => u.id);
+            const to = (await db.all("users")).filter((u) => { const k = u.verified && u.avisos ? U.catOf(u, cats) : null; return k && c.cats.includes(k.id); }).map((u) => u.id);
+            const nombres = c.cats.map((id) => (cats.find((x) => x.id === id) || {}).nombre).filter(Boolean);
             const site = process.env.SITE_URL || "https://" + req.headers.host;
-            for (let i = 0; i < to.length; i += 40) await mail.nuevoCampeonato(to.slice(i, i + 40), c, site);
+            for (let i = 0; i < to.length; i += 40) await mail.nuevoCampeonato(to.slice(i, i + 40), { ...c, cats: nombres }, site);
             avisados = to.length; if (to.length) c.avisado = Date.now();
           } catch (e) { console.error("aviso campeonato", e); avisoError = true; }
         }
@@ -58,10 +60,18 @@ module.exports = async (req, res) => {
         if (!IDRE.test(id)) return bad("Identificador no válido");
         await db.del("fotos", id); return res.status(200).json({ ok: true });
       case "ajustes:set": {
+        // Solo se cambia lo que se envía: lo demás se conserva tal cual.
         const d = b.data || {};
-        const gd = d.gestion || {}, lim = (v, max) => Math.min(max, Math.max(0, Number(String(v).replace(",", ".")) || 0));
-        await db.setKey("ajustes", { email: clip(d.email, 120), ig: clip(d.ig, 60).replace(/^@/, ""), pago: clip(d.pago, 1000),
-          gestion: { on: !!gd.on, pct: lim(gd.pct, 10), fijo: lim(gd.fijo, 5) } });
+        const out = { ...((await db.getKey("ajustes")) || {}) };
+        if (d.categorias !== undefined) { const r = U.cleanCats(d.categorias); if (r.error) return bad(r.error); out.categorias = r.cats; }
+        if (d.email !== undefined) out.email = clip(d.email, 120);
+        if (d.ig !== undefined) out.ig = clip(d.ig, 60).replace(/^@/, "");
+        if (d.pago !== undefined) out.pago = clip(d.pago, 1000);
+        if (d.gestion !== undefined) {
+          const gd = d.gestion || {}, lim = (v, max) => Math.min(max, Math.max(0, Number(String(v).replace(",", ".")) || 0));
+          out.gestion = { on: !!gd.on, pct: lim(gd.pct, 10), fijo: lim(gd.fijo, 5) };
+        }
+        await db.setKey("ajustes", out);
         return res.status(200).json({ ok: true });
       }
       case "reserva:update": {

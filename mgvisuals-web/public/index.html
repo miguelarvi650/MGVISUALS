@@ -96,7 +96,7 @@ form{background:var(--surface);border:1px solid var(--line);border-top:4px solid
 .booking{display:flex;gap:12px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:12px 14px;margin-bottom:18px}
 .booking small{display:block;color:var(--muted);font-size:12px}
 label.f{display:block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin:16px 0 6px}
-input[type=text],input[type=email],input[type=tel],input[type=datetime-local],input[type=password],select,textarea{width:100%;padding:12px 13px;border-radius:4px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit;font-size:16px}
+input[type=text],input[type=email],input[type=tel],input[type=datetime-local],input[type=date],input[type=password],select,textarea{width:100%;padding:12px 13px;border-radius:4px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit;font-size:16px}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
 .packs{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
 .pack{position:relative}
@@ -277,7 +277,7 @@ document.getElementById("prev").onclick=function(){tr.scrollBy({left:-310,behavi
 document.getElementById("next").onclick=function(){tr.scrollBy({left:310,behavior:"smooth"})};
 
 (function(){
-var db=null,assets=null,dl=null,admin=false,cc=null,cf=null,champs=[],photos=[],selC=null,ed=null,aj={},reservas=[],lastSig="",delPend=null;
+var db=null,assets=null,dl=null,admin=false,cc=null,cf=null,champs=[],photos=[],selC=null,formCamp=null,ed=null,aj={},reservas=[],lastSig="",delPend=null;
 var $=function(i){return document.getElementById(i)};
 var tr=$("track"),gm=$("gmsg"),grid=$("grid"),gf=$("gf"),box=$("admbox");
 var path=location.pathname.replace(/\/+$/,"")||"/",view="home",galId=null;
@@ -307,7 +307,7 @@ if(!champs.length){tr.appendChild(E("p","sub","Próximamente: nuevos campeonatos
 champs.forEach(function(c){
 var a=E("article","card "+c.es+(selC&&selC.id===c.id?" sel":"")),x=null;
 a.appendChild(E("span","tag "+c.es,(ST[c.es]||"")+(c.early?" · acceso anticipado":"")));a.appendChild(E("h3","",c.n));a.appendChild(E("p","meta",c.d||"\u00a0"));if(c.es==="soon"&&c.abre){a.appendChild(E("p","meta","Abre el "+fmt(c.abre)));a.appendChild(cdBox(c.abre,"Faltan "))}else if(c.early){a.appendChild(cdBox(c.abre,"Apertura general en "))}
-if(c.cats&&c.cats.length)a.appendChild(E("p","meta","Categoría: "+c.cats.join(" · ")));
+if(c.cats&&c.cats.length)a.appendChild(E("p","meta","Categoría: "+c.cats.map(catName).filter(Boolean).join(" · ")));
 if(c.es==="open"||c.es==="soon"){x=E("a","",c.es==="open"?"Reservar mis fotos →":"Prereservar →");x.href="#reservas";x.onclick=function(){selC=c;drawAll()}}
 else if(c.es==="done"&&c.fotos){x=E("a","","Ver mis fotos →");x.href="/campeonato/"+c.id}
 var y=null;
@@ -316,15 +316,15 @@ if(x||y){var l=E("div","links");if(x)l.appendChild(x);if(y)l.appendChild(y);a.ap
 if(x){a.className+=" click";a.onclick=function(e){if(e.target.closest("a"))return;x.click()}}
 tr.appendChild(a)})}
 function drawPacks(){
-var pk=$("packs"),f=cur(selC);pk.textContent="";
+var pk=$("packs"),f=cur(selC),keepK=formCamp===(selC&&selC.id)?(pk.querySelector("input:checked")||{dataset:{}}).dataset.k:null;pk.textContent="";
 $("bn").textContent=selC?selC.n:"Sin campeonato abierto";
-if(!f){pk.appendChild(E("p","sub","Sin precios disponibles."));drawPruebas();calcTot();return}
+if(!f){pk.appendChild(E("p","sub","Sin precios disponibles."));drawPruebas();calcTot();formCamp=selC&&selC.id;return}
 [["1","Prueba","p1"],["2","Pruebas","p2"],["3","Pruebas","p3"],["C","Combinadas","pc"]].forEach(function(x){
 var v=f[x[2]];if(v===""||v==null)return;
 var l=E("label","pack"),r=E("input"),d=E("div");r.type="radio";r.name="p";r.dataset.k=x[2];r.value=x[0]+" "+x[1]+" · "+v+"€";
 d.appendChild(E("strong","",x[0]));d.appendChild(E("span","",x[1]));d.appendChild(E("b","",v+"€"));
 l.appendChild(r);l.appendChild(d);pk.appendChild(l)});
-var r0=pk.querySelector("input");if(r0)r0.checked=true;drawPruebas();calcTot()}
+var r0=pk.querySelector("input"),rk=keepK&&pk.querySelector('input[data-k="'+keepK+'"]');if(rk)rk.checked=true;else if(r0)r0.checked=true;drawPruebas();calcTot();formCamp=selC&&selC.id}
 function drawPricing(){
 var c=selC,pb=$("pbox");pb.textContent="";
 if(!c||!(c.fases||[]).length){$("ptitle").textContent="Los precios se publicarán pronto.";drawPacks();return}
@@ -376,6 +376,18 @@ var p=curPrecio();
 if(p==null){t.textContent=(selC&&(selC.pruebas||[]).length)?"Elige tus pruebas para ver el precio.":"";return}
 var x=feeOf(p);
 t.textContent=x.fee>0?"Precio "+eur(p)+" + gastos de gestión de la reserva "+eur(x.fee)+" = Total "+eur(x.total):"Total: "+eur(p)}
+var catEd=[];
+function catRows(){var b=$("catrows");if(!b)return;b.textContent="";
+catEd.forEach(function(c,i){var r=E("div","fr");r.style.cssText="grid-template-columns:2fr 1fr 1fr auto;align-items:center";
+function inp(ph,val,lbl,fn){var e=E("input");e.type="text";e.value=val==null?"":val;e.placeholder=ph;e.setAttribute("aria-label",lbl);e.oninput=function(){fn(e.value)};return e}
+var n=inp("Nombre (ej. SUB 18)",c.nombre,"Nombre de la categoría",function(v){c.nombre=v});
+var d=inp("Nacidos desde (año)",c.desde,"Nacidos desde el año",function(v){c.desde=v});d.inputMode="numeric";
+var h=inp("hasta (año)",c.hasta,"Nacidos hasta el año",function(v){c.hasta=v});h.inputMode="numeric";
+var x=E("button","del","✕");x.type="button";x.style.margin="0";x.setAttribute("aria-label","Quitar categoría");x.onclick=function(){catEd.splice(i,1);catRows();renderCatChecks()};
+[n,d,h,x].forEach(function(e){r.appendChild(e)});b.appendChild(r)})}
+function renderCatChecks(){var b=$("ccats");if(!b)return;var on={};Array.prototype.forEach.call(b.querySelectorAll("input:checked"),function(x){on[x.value]=1});b.textContent="";
+catList().forEach(function(c){var l=E("label"),i=E("input");i.type="checkbox";i.value=c.id;i.checked=!!on[c.id];l.appendChild(i);l.appendChild(document.createTextNode(c.nombre));b.appendChild(l)})}
+function loadCats(){catEd=catList().map(function(c){return{id:c.id,nombre:c.nombre,desde:c.desde,hasta:c.hasta}});catRows();renderCatChecks()}
 function gNum(v){return parseFloat(String(v||"").replace(",","."))||0}
 function gEj(){var e=$("ag-ej");if(!e)return;var g={on:true,pct:gNum($("ag-pct").value),fijo:gNum($("ag-fijo").value)},x=feeOf(15,g);e.textContent=$("ag-on").checked?"Ejemplo: un precio de 15,00 € → gastos de gestión "+eur(x.fee)+" → el cliente paga "+eur(x.total)+". Comprueba en tu cuenta de Stripe qué comisión te cobra.":"Desactivado: los clientes pagan exactamente el precio de cada tarifa."}
 function loadGest(){var g=aj.gestion||{};if(!$("ag-on"))return;$("ag-on").checked=!!g.on;$("ag-pct").value=String(g.pct!=null?g.pct:1.5).replace(".",",");$("ag-fijo").value=String(g.fijo!=null?g.fijo:0.25).replace(".",",");gEj()}
@@ -384,13 +396,13 @@ var g=aj.gestion,n=$("gnote");
 if(n)n.textContent=(g&&g.on&&selC&&(selC.fases||[]).length)?"Se añaden gastos de gestión de la reserva, que verás desglosados en el total antes de pagar.":"";
 calcTot()}
 function drawPruebas(){
-var w=$("prw"),pr=$("pr"),list=selC&&selC.pruebas||[],pk=$("packs"),pl=$("pkl"),f=cur(selC),soon=!!selC&&selC.es==="soon";pr.textContent="";
+var w=$("prw"),pr=$("pr"),list=selC&&selC.pruebas||[],pk=$("packs"),pl=$("pkl"),f=cur(selC),soon=!!selC&&selC.es==="soon",keepP=formCamp===(selC&&selC.id)?Array.prototype.map.call(pr.querySelectorAll("input:checked"),function(x){return x.value}):[];pr.textContent="";
 if(soon&&!list.length){w.style.display="none";pk.style.display=pl.style.display="none";return}
 if(!list.length||(!f&&!soon)){w.style.display="none";pk.style.display=pl.style.display="";return}
 pk.style.display=pl.style.display="none";w.style.display="block";
 $("prn").textContent=soon?"(las que te interesan)":"(máx. "+maxP()+")";
-list.forEach(function(p){var l=E("label"),i=E("input");i.type="checkbox";i.value=p;l.appendChild(i);l.appendChild(document.createTextNode(p));pr.appendChild(l)});
-if(!soon&&f.pc!==""&&f.pc!=null){var l=E("label"),i=E("input");i.type="checkbox";i.value="Combinadas";i.dataset.c="1";l.appendChild(i);l.appendChild(document.createTextNode("Combinadas ("+f.pc+"€)"));pr.appendChild(l)}
+list.forEach(function(p){var l=E("label"),i=E("input");i.type="checkbox";i.value=p;i.checked=keepP.indexOf(p)>=0;l.appendChild(i);l.appendChild(document.createTextNode(p));pr.appendChild(l)});
+if(!soon&&f.pc!==""&&f.pc!=null){var l=E("label"),i=E("input");i.type="checkbox";i.value="Combinadas";i.dataset.c="1";i.checked=keepP.indexOf("Combinadas")>=0;l.appendChild(i);l.appendChild(document.createTextNode("Combinadas ("+f.pc+"€)"));pr.appendChild(l)}
 calcTot()}
 function fillRC(){}
 function drawFooter(){
@@ -446,11 +458,16 @@ if(n>=c.abre)return "open";
 if(n>=c.abre-3600000&&hasPre(c.id))return "open";
 return "soon"}
 function applyEff(){var g="";champs.forEach(function(c){c.es=stOf(c);c.early=c.s==="soon"&&!!c.abre&&c.es==="open"&&Date.now()<c.abre;g+=c.es});return g}
-var ME=null,CATS=["SUB 16","SUB 20","SUB 23","Absoluta"];
+var ME=null;
+function catList(){return Array.isArray(aj.categorias)?aj.categorias:[]}
+function catName(id){var r="";catList().forEach(function(c){if(c.id===id)r=c.nombre});return r}
+function ageOfDob(v){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v||"");if(!m)return null;var n=new Date(),a=n.getFullYear()-(+m[1]);if(n.getMonth()+1<+m[2]||(n.getMonth()+1===+m[2]&&n.getDate()<+m[3]))a--;return a}
+function catOfDob(v){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v||"");if(!m)return null;var y=+m[1],r=null;catList().forEach(function(c){if(!r&&(c.desde==null||y>=c.desde)&&(c.hasta==null||y<=c.hasta))r=c});return r}
+function catLine(v){if(!/^\d{4}-\d{2}-\d{2}$/.test(v||""))return "Escribe tu fecha de nacimiento y verás tu categoría.";var c=catOfDob(v);return c?"Tu categoría: "+c.nombre:"Con esa fecha no encajas en ninguna categoría ahora mismo."}
+function tutorNeeded(v){var a=ageOfDob(v);return a!=null&&a<14}
 function apiC(action,data){
 return fetch("/api/cuenta",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({action:action},data||{}))})
 .then(function(r){return r.json().catch(function(){return{}}).then(function(d){if(!r.ok){var e=new Error(d.error||"Error");e.data=d;throw e}return d})})}
-function catOpts(){return '<option value="">Elige tu categoría</option>'+CATS.map(function(c){return "<option>"+c+"</option>"}).join("")}
 function accMsg(t,bad){var m=$("amsg");if(m){m.textContent=t;m.style.color=bad?"var(--bad)":"var(--text)"}}
 function updNav(){$("acclink").textContent=ME?ME.user.nombre.split(" ")[0]:"Mi cuenta"}
 function fillAcc(){if(!ME)return;var u=ME.user;$("n").value=u.nombre||"";$("s").value=u.sexo||"";$("e").value=u.email||"";$("t").value=u.tel||"";$("i").value=u.ig||""}
@@ -488,14 +505,17 @@ $("li-f").onclick=async function(){
 var em=$("li-e").value.trim();if(!em)return accMsg("Escribe tu email arriba y vuelve a pulsar.",1);
 try{await apiC("forgot",{email:em});accMsg("Si existe una cuenta con ese correo, te hemos enviado un enlace para cambiar la contraseña.")}catch(e){accMsg(e.message,1)}}
 }else{
-p.innerHTML='<p class="note" style="text-align:left;margin:0">Te enviaremos un correo para confirmar tu email y elegir tu contraseña. Si ya has reservado antes con ese correo, verás tus reservas antiguas.</p><label class="f" for="ru-n">Nombre completo</label><input type="text" id="ru-n" autocomplete="name"><label class="f" for="ru-e">Email</label><input type="email" id="ru-e" autocomplete="email"><label class="f" for="ru-s">Sexo</label><select id="ru-s"><option value="">Sexo</option><option>Masculino (M)</option><option>Femenino (W)</option></select><label class="f" for="ru-c">Categoría</label><select id="ru-c">'+catOpts()+'</select><label class="f" for="ru-t">Teléfono</label><input type="tel" id="ru-t"><label class="f" for="ru-i">Instagram</label><input type="text" id="ru-i" placeholder="@usuario"><label class="check"><input type="checkbox" id="ru-a" checked><span>Quiero recibir avisos por correo de nuevos campeonatos de mi categoría.</span></label><label class="check"><input type="checkbox" id="ru-k"><span>He leído y acepto los Términos y Condiciones y la Política de Privacidad.</span></label><button type="button" class="btn" id="ru-b">Crear cuenta</button>';
+p.innerHTML='<p class="note" style="text-align:left;margin:0">Te enviaremos un correo para confirmar tu email y elegir tu contraseña. Si ya has reservado antes con ese correo, verás tus reservas antiguas.</p><label class="f" for="ru-n">Nombre completo</label><input type="text" id="ru-n" autocomplete="name"><label class="f" for="ru-e">Email</label><input type="email" id="ru-e" autocomplete="email"><label class="f" for="ru-s">Sexo</label><select id="ru-s"><option value="">Sexo</option><option>Masculino (M)</option><option>Femenino (W)</option></select><label class="f" for="ru-f">Fecha de nacimiento</label><input type="date" id="ru-f" min="1920-01-01" max="'+new Date().toISOString().slice(0,10)+'" autocomplete="bday"><p class="note" id="ru-cat" style="text-align:left;font-weight:700;color:var(--text);margin:6px 0 0"></p><label class="check" id="ru-tw" style="display:none"><input type="checkbox" id="ru-tu"><span>Soy el padre, madre o tutor legal del atleta (obligatorio para menores de 14 años).</span></label><label class="f" for="ru-t">Teléfono</label><input type="tel" id="ru-t"><label class="f" for="ru-i">Instagram</label><input type="text" id="ru-i" placeholder="@usuario"><label class="check"><input type="checkbox" id="ru-a" checked><span>Quiero recibir avisos por correo de nuevos campeonatos de mi categoría.</span></label><label class="check"><input type="checkbox" id="ru-k"><span>He leído y acepto los Términos y Condiciones y la Política de Privacidad.</span></label><button type="button" class="btn" id="ru-b">Crear cuenta</button>';
+function ruUpd(){$("ru-cat").textContent=catLine($("ru-f").value);$("ru-tw").style.display=tutorNeeded($("ru-f").value)?"flex":"none"}
+$("ru-f").oninput=$("ru-f").onchange=ruUpd;ruUpd();
 $("ru-b").onclick=async function(){
 var em=$("ru-e").value.trim();
 if(!$("ru-n").value.trim()||!/^\S+@\S+\.\S+$/.test(em))return accMsg("Pon tu nombre y un email válido.",1);
-if(!$("ru-c").value)return accMsg("Elige tu categoría.",1);
+if(!$("ru-f").value)return accMsg("Pon tu fecha de nacimiento.",1);
+if(tutorNeeded($("ru-f").value)&&!$("ru-tu").checked)return accMsg("Si eres menor de 14 años, la cuenta la debe crear tu padre, madre o tutor.",1);
 if(!$("ru-k").checked)return accMsg("Debes aceptar los términos y la política de privacidad.",1);
 $("ru-b").disabled=true;
-try{await apiC("register",{nombre:$("ru-n").value,email:em,sexo:$("ru-s").value,cat:$("ru-c").value,tel:$("ru-t").value,ig:$("ru-i").value,avisos:$("ru-a").checked});
+try{await apiC("register",{nombre:$("ru-n").value,email:em,sexo:$("ru-s").value,nacimiento:$("ru-f").value,tutor:$("ru-tu").checked,tel:$("ru-t").value,ig:$("ru-i").value,avisos:$("ru-a").checked});
 p.innerHTML='<p style="margin:0"><b>Revisa tu correo</b> ('+"</p>";p.firstChild.appendChild(document.createTextNode(em+") y abre el enlace para elegir tu contraseña. Si no lo ves, mira en spam."));accMsg("")}
 catch(e){accMsg(e.message,1);$("ru-b").disabled=false}}}}
 function renderLogged(tab){
@@ -518,9 +538,11 @@ d.appendChild(E("div","meta",(r.tipo==="prereserva"?"Prereserva":r.pack+(r.gesti
 if(r.pagoUrl){var pp=E("a","btn","Pagar ahora con tarjeta");pp.href=r.pagoUrl;pp.style.cssText="margin-top:10px;display:block;text-align:center";d.appendChild(pp)}
 var x=E("button","btn ghost","Descargar justificante (PDF)");x.type="button";x.style.marginTop="10px";x.onclick=function(){pdf(r)};d.appendChild(x);p.appendChild(d)});
 }else{
-p.innerHTML='<label class="f" for="d-n">Nombre</label><input type="text" id="d-n"><label class="f" for="d-e">Email</label><input type="email" id="d-e" disabled><label class="f" for="d-s">Sexo</label><select id="d-s"><option value="">Sexo</option><option>Masculino (M)</option><option>Femenino (W)</option></select><label class="f" for="d-c">Categoría</label><select id="d-c">'+catOpts()+'</select><label class="f" for="d-t">Teléfono</label><input type="tel" id="d-t"><label class="f" for="d-i">Instagram</label><input type="text" id="d-i"><label class="check"><input type="checkbox" id="d-a"><span>Quiero recibir avisos por correo de nuevos campeonatos de mi categoría.</span></label><button type="button" class="btn" id="d-b">Guardar cambios</button><h3 style="margin:26px 0 0">Cambiar contraseña</h3><label class="f" for="c-a">Contraseña actual</label><input type="password" id="c-a" autocomplete="current-password"><label class="f" for="c-n">Contraseña nueva</label><input type="password" id="c-n" autocomplete="new-password"><button type="button" class="btn ghost" id="c-b">Cambiar contraseña</button><h3 style="margin:26px 0 0">Eliminar cuenta</h3><p class="note" style="text-align:left;margin:4px 0 0">Se borran tus datos de acceso. Tus reservas se conservan.</p><label class="f" for="x-p">Contraseña</label><input type="password" id="x-p" autocomplete="current-password"><button type="button" class="btn ghost" id="x-b" style="border-color:var(--bad);color:var(--bad)">Eliminar mi cuenta</button>';
-$("d-n").value=u.nombre||"";$("d-e").value=u.email;$("d-s").value=u.sexo||"";$("d-c").value=u.cat||"";$("d-t").value=u.tel||"";$("d-i").value=u.ig||"";$("d-a").checked=!!u.avisos;
-$("d-b").onclick=async function(){try{var r=await apiC("update",{nombre:$("d-n").value,sexo:$("d-s").value,cat:$("d-c").value,tel:$("d-t").value,ig:$("d-i").value,avisos:$("d-a").checked});ME.user=r.user;updNav();fillAcc();$("hola").textContent=r.user.nombre;$("hcat").textContent=r.user.cat||"";accMsg("Datos guardados.")}catch(e){accMsg(e.message,1)}};
+p.innerHTML='<label class="f" for="d-n">Nombre</label><input type="text" id="d-n"><label class="f" for="d-e">Email</label><input type="email" id="d-e" disabled><label class="f" for="d-s">Sexo</label><select id="d-s"><option value="">Sexo</option><option>Masculino (M)</option><option>Femenino (W)</option></select><label class="f" for="d-f">Fecha de nacimiento</label><input type="date" id="d-f" min="1920-01-01" max="'+new Date().toISOString().slice(0,10)+'" autocomplete="bday"><p class="note" id="d-cat" style="text-align:left;font-weight:700;color:var(--text);margin:6px 0 0"></p><label class="check" id="d-tw" style="display:none"><input type="checkbox" id="d-tu"><span>Soy el padre, madre o tutor legal del atleta (obligatorio para menores de 14 años).</span></label><label class="f" for="d-t">Teléfono</label><input type="tel" id="d-t"><label class="f" for="d-i">Instagram</label><input type="text" id="d-i"><label class="check"><input type="checkbox" id="d-a"><span>Quiero recibir avisos por correo de nuevos campeonatos de mi categoría.</span></label><button type="button" class="btn" id="d-b">Guardar cambios</button><h3 style="margin:26px 0 0">Cambiar contraseña</h3><label class="f" for="c-a">Contraseña actual</label><input type="password" id="c-a" autocomplete="current-password"><label class="f" for="c-n">Contraseña nueva</label><input type="password" id="c-n" autocomplete="new-password"><button type="button" class="btn ghost" id="c-b">Cambiar contraseña</button><h3 style="margin:26px 0 0">Eliminar cuenta</h3><p class="note" style="text-align:left;margin:4px 0 0">Se borran tus datos de acceso. Tus reservas se conservan.</p><label class="f" for="x-p">Contraseña</label><input type="password" id="x-p" autocomplete="current-password"><button type="button" class="btn ghost" id="x-b" style="border-color:var(--bad);color:var(--bad)">Eliminar mi cuenta</button>';
+$("d-n").value=u.nombre||"";$("d-e").value=u.email;$("d-s").value=u.sexo||"";$("d-f").value=u.nacimiento||"";$("d-tu").checked=!!u.tutor;$("d-t").value=u.tel||"";$("d-i").value=u.ig||"";$("d-a").checked=!!u.avisos;
+function dUpd(){var v=$("d-f").value;$("d-cat").textContent=v?catLine(v):(u.cat?"Tu categoría actual: "+u.cat+". Añade tu fecha de nacimiento para que se asigne sola.":"Escribe tu fecha de nacimiento y verás tu categoría.");$("d-tw").style.display=tutorNeeded(v)&&!u.tutor?"flex":"none"}
+$("d-f").oninput=$("d-f").onchange=dUpd;dUpd();
+$("d-b").onclick=async function(){try{var r=await apiC("update",{nombre:$("d-n").value,sexo:$("d-s").value,nacimiento:$("d-f").value,tutor:$("d-tu").checked,tel:$("d-t").value,ig:$("d-i").value,avisos:$("d-a").checked});ME.user=r.user;u=r.user;updNav();fillAcc();$("hola").textContent=r.user.nombre;$("hcat").textContent=r.user.cat||"";dUpd();accMsg("Datos guardados.")}catch(e){accMsg(e.message,1)}};
 $("c-b").onclick=async function(){if($("c-n").value.length<8)return accMsg("La contraseña nueva debe tener al menos 8 caracteres.",1);try{await apiC("password",{actual:$("c-a").value,nueva:$("c-n").value});$("c-a").value="";$("c-n").value="";accMsg("Contraseña cambiada.")}catch(e){accMsg(e.message,1)}};
 $("x-b").onclick=async function(){try{await apiC("delete",{password:$("x-p").value});ME=null;updNav();renderAcc();accMsg("Cuenta eliminada.")}catch(e){accMsg(e.message,1)}}}}
 function cdTxt(ms){
@@ -572,7 +594,7 @@ champs.forEach(function(c){var p=E("option","",c.n);p.value=c.n;gf.appendChild(p
 function clearForm(){
 ed=null;$("ctitle").textContent="Nuevo campeonato";$("cn").value="";$("cp").value="";$("cd").value="";$("cs").value="open";$("cfa").value="0";$("ab").value="";togAb();document.querySelectorAll("#ccats input").forEach(function(x){x.checked=false});$("cav").checked=true;
 for(var i=0;i<3;i++)K.forEach(function(k){$("f"+i+k[0]).value=""})}
-function edit(c){
+function edit(c){renderCatChecks();
 clearForm();ed=c;$("ctitle").textContent="Editando: "+c.n;
 $("cn").value=c.n||"";$("cp").value=(c.pruebas||[]).join("\n");$("cd").value=c.d||"";$("cs").value=c.s||"open";$("cfa").value=String(c.fase||0);$("ab").value=c.abre?toLocal(c.abre):"";togAb();document.querySelectorAll("#ccats input").forEach(function(x){x.checked=(c.cats||[]).indexOf(x.value)>=0});$("cav").checked=false;
 (c.fases||[]).forEach(function(f,i){K.forEach(function(k){$("f"+i+k[0]).value=f[k[0]]===""||f[k[0]]==null?"":f[k[0]]})});
@@ -605,12 +627,12 @@ K.forEach(function(k){fh+='<input type="text" inputmode="decimal" id="f'+i+k[0]+
 box.innerHTML='<button type="button" class="btn ghost" id="lo" style="margin:0 0 14px">Cerrar sesión</button><h3 style="margin:0 0 6px">Campeonatos</h3><div id="clist"></div><p class="note" id="dmsg" role="status"></p><h4 id="ctitle" style="margin:20px 0 0">Nuevo campeonato</h4>'
 +'<label class="f" for="cn">Nombre</label><input type="text" id="cn">'
 +'<label class="f" for="cd">Fecha y lugar</label><input type="text" id="cd" placeholder="24 de octubre · Madrid">'
-+'<label class="f" for="cp">Pruebas (una por línea)</label><textarea id="cp" rows="4"></textarea><div id="qp" class="prs" style="margin-top:8px"></div><label class="f">Categorías (para los avisos por correo)</label><div id="ccats" class="prs"><label><input type="checkbox" value="SUB 16">SUB 16</label><label><input type="checkbox" value="SUB 20">SUB 20</label><label><input type="checkbox" value="SUB 23">SUB 23</label><label><input type="checkbox" value="Absoluta">Absoluta</label></div><label class="check"><input type="checkbox" id="cav" checked><span>Avisar por correo a los atletas de esas categorías al guardar (prereserva y apertura de reservas).</span></label><label class="f" for="cs">Estado</label><select id="cs"><option value="open">Reservas abiertas</option><option value="soon">Abren pronto</option><option value="done">Celebrado (fotos disponibles)</option><option value="closed">Cerrado / agotado</option></select><div id="abw" style="display:none"><label class="f" for="ab">Abre el (fecha y hora)</label><input type="datetime-local" id="ab"><p class="note" style="text-align:left">Quien haga la prereserva podrá entrar 1 hora antes. A la hora indicada las reservas se abren solas.</p></div>'
++'<label class="f" for="cp">Pruebas (una por línea)</label><textarea id="cp" rows="4"></textarea><div id="qp" class="prs" style="margin-top:8px"></div><label class="f">Categorías (para los avisos por correo)</label><div id="ccats" class="prs"></div><label class="check"><input type="checkbox" id="cav" checked><span>Avisar por correo a los atletas de esas categorías al guardar (prereserva y apertura de reservas).</span></label><label class="f" for="cs">Estado</label><select id="cs"><option value="open">Reservas abiertas</option><option value="soon">Abren pronto</option><option value="done">Celebrado (fotos disponibles)</option><option value="closed">Cerrado / agotado</option></select><div id="abw" style="display:none"><label class="f" for="ab">Abre el (fecha y hora)</label><input type="datetime-local" id="ab"><p class="note" style="text-align:left">Quien haga la prereserva podrá entrar 1 hora antes. A la hora indicada las reservas se abren solas.</p></div>'
 +'<label class="f" for="cfa">Fase actual</label><select id="cfa"><option value="0">Fase 1</option><option value="1">Fase 2</option><option value="2">Fase 3</option></select>'
 +'<label class="f">Precios y plazas que quedan, por fase (deja vacío lo que no uses)</label>'+fh
 +'<button type="button" class="btn" id="csave">Guardar campeonato</button><button type="button" class="btn ghost" id="cnew">Nuevo / limpiar</button><p class="note" id="cmsg"></p>'
 +'<h3 style="margin:26px 0 6px">Reservas</h3><div class="fbar"><select id="rfc" aria-label="Campeonato"></select><select id="rfp" aria-label="Prueba"></select><select id="rfe" aria-label="Estado"><option value="">Todos los estados</option><option value="pendiente">Pendiente de pago</option><option value="pagada">Pagada</option><option value="prereserva">Prereserva</option></select></div><p class="note" id="rcount" style="text-align:left"></p><div id="rlist"></div><button type="button" class="btn ghost" id="rcsv">Exportar reservas (CSV)</button>'
-+'<h3 style="margin:26px 0 0">Ajustes</h3><label class="f" for="ae">Email de contacto</label><input type="email" id="ae"><label class="f" for="ai">Instagram (sin @)</label><input type="text" id="ai"><label class="f" for="ap">Instrucciones de pago (Bizum, transferencia...)</label><textarea id="ap" rows="3"></textarea><label class="check"><input type="checkbox" id="ag-on"><span>Cobrar gastos de gestión de la reserva. Se aplican a TODAS las reservas, pague como pague el cliente (tarjeta, Bizum o transferencia), y se muestran desglosados en el total antes de pagar.</span></label><div class="fr" style="grid-template-columns:1fr 1fr"><input type="text" inputmode="decimal" id="ag-pct" placeholder="% sobre el precio (ej. 1,5)" aria-label="Porcentaje"><input type="text" inputmode="decimal" id="ag-fijo" placeholder="Importe fijo en € (ej. 0,25)" aria-label="Importe fijo"></div><p class="note" id="ag-ej" style="text-align:left"></p><button type="button" class="btn" id="asv">Guardar ajustes</button><p class="note" id="am"></p>';
++'<h3 style="margin:26px 0 0">Ajustes</h3><label class="f" for="ae">Email de contacto</label><input type="email" id="ae"><label class="f" for="ai">Instagram (sin @)</label><input type="text" id="ai"><label class="f" for="ap">Instrucciones de pago (Bizum, transferencia...)</label><textarea id="ap" rows="3"></textarea><label class="check"><input type="checkbox" id="ag-on"><span>Cobrar gastos de gestión de la reserva. Se aplican a TODAS las reservas, pague como pague el cliente (tarjeta, Bizum o transferencia), y se muestran desglosados en el total antes de pagar.</span></label><div class="fr" style="grid-template-columns:1fr 1fr"><input type="text" inputmode="decimal" id="ag-pct" placeholder="% sobre el precio (ej. 1,5)" aria-label="Porcentaje"><input type="text" inputmode="decimal" id="ag-fijo" placeholder="Importe fijo en € (ej. 0,25)" aria-label="Importe fijo"></div><p class="note" id="ag-ej" style="text-align:left"></p><h3 style="margin:26px 0 0">Categorías por año de nacimiento</h3><p class="note" style="text-align:left;margin:4px 0 10px">Cada atleta recibe su categoría automáticamente con la fecha de nacimiento que escribe al crear su cuenta. Si cambias los años aquí, la categoría de todos los atletas se actualiza sola. Deja «desde» o «hasta» vacío para no poner límite. Si dos categorías coinciden en un año, gana la primera de la lista.</p><div id="catrows"></div><button type="button" class="btn ghost" id="cat-add" style="margin-top:8px">+ Añadir categoría</button><button type="button" class="btn" id="asv">Guardar ajustes</button><p class="note" id="am"></p>';
 $("cnew").onclick=clearForm;
 $("cs").onchange=togAb;
 $("lo").onclick=async function(){await fetch("/api/login",{method:"DELETE",credentials:"same-origin"});location.href="/"};
@@ -619,15 +641,16 @@ $("rfc").onchange=function(){$("rfp").value="";drawRes()};$("rfp").onchange=draw
 var b=E("button","badge","+ "+p);b.type="button";b.style.cursor="pointer";
 b.onclick=function(){var t=$("cp"),a=t.value.split("\n").map(function(x){return x.trim()}).filter(Boolean);if(a.indexOf(p)<0)a.push(p);t.value=a.join("\n")};
 $("qp").appendChild(b)});
+$("cat-add").onclick=function(){catEd.push({id:"",nombre:"",desde:"",hasta:""});catRows()};
 $("asv").onclick=async function(){
-try{await db.collection("ajustes").doc("web").set({email:$("ae").value.trim(),ig:$("ai").value.trim().replace(/^@/,""),pago:$("ap").value.trim(),gestion:{on:$("ag-on").checked,pct:$("ag-pct").value.trim(),fijo:$("ag-fijo").value.trim()}});$("am").textContent="Guardado."}
-catch(e){$("am").textContent="No se pudo guardar."}};
+try{await db.collection("ajustes").doc("web").set({email:$("ae").value.trim(),ig:$("ai").value.trim().replace(/^@/,""),pago:$("ap").value.trim(),gestion:{on:$("ag-on").checked,pct:$("ag-pct").value.trim(),fijo:$("ag-fijo").value.trim()},categorias:catEd.map(function(c){return{id:c.id,nombre:c.nombre,desde:c.desde,hasta:c.hasta}})});$("am").textContent="Guardado. Las categorías de los atletas ya se han actualizado."}
+catch(e){$("am").textContent=(e&&e.message&&e.message!=="Error 500"?e.message:"No se pudo guardar.")}};
 $("rcsv").onclick=async function(){
 var rows=[["codigo","campeonato","nombre","sexo","email","telefono","instagram","pack","pruebas","precio","gastos_gestion","total","estado"]];
 filtered().forEach(function(r){rows.push([r.code,r.camp,r.nombre,r.sexo,r.email,r.tel,r.ig,r.pack,(r.pruebas||[]).join(" / "),r.precio,r.gestion||0,r.total!=null?r.total:r.precio,r.estado])});
 var csv=rows.map(function(x){return x.map(function(v){return '"'+String(v==null?"":v).replace(/"/g,'""')+'"'}).join(",")}).join("\n");
 try{if(dl)await dl.save({filename:"reservas.csv",data:"\ufeff"+csv})}catch(e){}};
-$("ae").value=aj.email||"";$("ai").value=aj.ig||"";$("ap").value=aj.pago||"";loadGest();["ag-on","ag-pct","ag-fijo"].forEach(function(i){$(i).oninput=$(i).onchange=gEj});
+$("ae").value=aj.email||"";$("ai").value=aj.ig||"";$("ap").value=aj.pago||"";loadGest();loadCats();["ag-on","ag-pct","ag-fijo"].forEach(function(i){$(i).oninput=$(i).onchange=gEj});
 
 $("csave").onclick=async function(){
 var n=$("cn").value.trim(),m=$("cmsg"),bad=false,fases=[];
@@ -697,8 +720,8 @@ function(){msg("No se pudieron cargar los campeonatos.")});
 cf.orderBy("ts","desc").onSnapshot(function(s){
 photos=s.docs.map(function(x){var o=Object.assign({},x.data()||{});o.id=x.id;return o});drawGrid();drawTrack();refreshAdmin()},
 function(){msg("No se pudo cargar la galería.")});
-db.collection("ajustes").onSnapshot(function(s){aj={};s.docs.forEach(function(x){if(x.id==="web")aj=x.data()||{}});drawFooter();
-if(admin&&$("ae")){$("ae").value=aj.email||"";$("ai").value=aj.ig||"";$("ap").value=aj.pago||"";loadGest()}},function(){});
+db.collection("ajustes").onSnapshot(function(s){aj={};s.docs.forEach(function(x){if(x.id==="web")aj=x.data()||{}});drawFooter();drawTrack();
+if(admin&&$("ae")){$("ae").value=aj.email||"";$("ai").value=aj.ig||"";$("ap").value=aj.pago||"";loadGest();loadCats()}},function(){});
 if(admin)db.collection("reservas").orderBy("ts","desc").onSnapshot(function(s){
 reservas=s.docs.map(function(x){var o=Object.assign({},x.data()||{});o.id=x.id;return o});drawRes();drawGrid()},function(){})
 })()})();
