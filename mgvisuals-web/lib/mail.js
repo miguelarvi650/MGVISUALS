@@ -19,6 +19,12 @@ const resumen = (r) => ["Código: " + r.code, "Campeonato: " + r.camp + (r.fecha
   .concat(r.gestion > 0 ? ["Gastos de gestión de la reserva: " + eur(r.gestion), "Total: " + eur(r.total)] : []);
 const fmt = (ms) => new Date(ms).toLocaleString("es-ES", { timeZone: "Europe/Madrid", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 
+exports.recordatorioPrereserva = (bcc, c, link, yaAbierto) => send(process.env.GMAIL_USER, "Ya puedes reservar: " + c.n,
+  ["Hola,", "", "Hiciste una prereserva para " + c.n + (c.d ? " · " + c.d : "") + ".", "",
+   yaAbierto ? "¡Las reservas ya están abiertas! Entra y reserva tus fotos antes de que se agoten las plazas."
+             : "¡Ya puedes reservar tus fotos! Tienes acceso anticipado hasta el " + fmt(c.abre) + ", cuando las reservas se abren para todo el mundo.",
+   "", "Reserva aquí:", link, "", "Usa el mismo correo electrónico con el que hiciste la prereserva. Las plazas son limitadas.", "",
+   "Recibes este correo porque hiciste una prereserva, que sirve para avisarte cuando se pueda reservar.", "", "MG Visuals"], bcc);
 exports.recibida = (r, aj, payUrl) => send(r.email, "Hemos recibido tu reserva " + r.code,
   ["Hola " + r.nombre + ",", "", "Hemos recibido el formulario de tu reserva.", ""].concat(resumen(r),
   ["", "Estado: pendiente de pago."], payUrl ? ["", "Paga ahora con tarjeta:", payUrl] : [], pagoLines(aj), ["", "Cuando confirmemos tu pago te enviaremos otro correo."], firma(aj)));

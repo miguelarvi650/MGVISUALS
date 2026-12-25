@@ -31,6 +31,9 @@
     },
     "api/galeria.js": {
       "maxDuration": 60
+    },
+    "api/recordatorios.js": {
+      "maxDuration": 60
     }
   },
   "headers": [

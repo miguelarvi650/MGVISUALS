@@ -121,6 +121,7 @@ figure{margin:0;background:var(--surface);border:1px solid var(--line);border-ra
 figure img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:var(--bg)}
 figcaption{font-size:12px;color:var(--muted);padding:8px 10px}
 .del{margin:0 10px 10px;border:1px solid var(--bad);color:var(--bad);background:transparent;border-radius:4px;padding:6px 10px;cursor:pointer;font:inherit;font-size:13px}
+.del:disabled{opacity:.55;cursor:not-allowed}
 .del.dl{border-color:var(--line);color:var(--text)}
 .adm{max-width:680px;margin:0 auto;background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:4px;padding:24px}
 .adm input[type=file]{width:100%;padding:12px;border:1px dashed var(--line);border-radius:4px;background:var(--bg);color:var(--text);font:inherit}
@@ -280,10 +281,10 @@ document.getElementById("next").onclick=function(){tr.scrollBy({left:310,behavio
 var db=null,assets=null,dl=null,admin=false,cc=null,cf=null,champs=[],photos=[],selC=null,formCamp=null,ed=null,aj={},reservas=[],lastSig="",delPend=null;
 var $=function(i){return document.getElementById(i)};
 var tr=$("track"),gm=$("gmsg"),grid=$("grid"),gf=$("gf"),box=$("admbox");
-var path=location.pathname.replace(/\/+$/,"")||"/",view="home",galId=null;
+var path=location.pathname.replace(/\/+$/,"")||"/",view="home",galId=null,wantCamp=null;
 if(path==="/cuenta")view="cuenta";else if(path==="/fotos")view="mis";else if(path==="/admin")view="admin";else if(path.indexOf("/campeonato/")===0){view="gal";try{galId=decodeURIComponent(path.slice(12))}catch(e){galId=path.slice(12)}}
 document.querySelectorAll("[data-view]").forEach(function(e){e.hidden=e.dataset.view!==view});
-if(view==="home"){var pq=new URLSearchParams(location.search).get("pago");
+if(view==="home"){var wq=new URLSearchParams(location.search).get("reservar");if(wq){wantCamp=wq;history.replaceState(null,"","/#reservas")}var pq=new URLSearchParams(location.search).get("pago");
 if(pq){var pn=$("pagonote");pn.hidden=false;
 pn.textContent=pq==="ok"?"¡Gracias! Hemos recibido tu pago. En unos instantes te llegará el correo de confirmación de tu reserva.":(pq==="cancelado"?"Pago cancelado. Tu reserva sigue pendiente: puedes pagar con el enlace del correo o desde Mi cuenta.":"No se pudo abrir el pago. Inténtalo de nuevo desde el enlace del correo o desde Mi cuenta.");
 history.replaceState(null,"","/")}}
@@ -294,7 +295,7 @@ function E(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)
 function msg(t){gm.textContent=t}
 function cur(c){return c&&c.fases&&c.fases[c.fase||0]||null}
 function pick(){
-var id=selC&&selC.id;selC=null;
+var id=(selC&&selC.id)||wantCamp;selC=null;
 champs.forEach(function(c){if(c.id===id)selC=c});
 ["open","soon"].forEach(function(st){if(!selC)champs.forEach(function(c){if(!selC&&c.es===st)selC=c})})}
 function drawHero(){
@@ -602,6 +603,14 @@ clearForm();ed=c;$("ctitle").textContent="Editando: "+c.n;
 $("cn").value=c.n||"";$("cp").value=(c.pruebas||[]).join("\n");$("cd").value=c.d||"";$("cs").value=c.s||"open";$("cfa").value=String(c.fase||0);$("ab").value=c.abre?toLocal(c.abre):"";togAb();document.querySelectorAll("#ccats input").forEach(function(x){x.checked=(c.cats||[]).indexOf(x.value)>=0});$("cav").checked=false;
 (c.fases||[]).forEach(function(f,i){K.forEach(function(k){$("f"+i+k[0]).value=f[k[0]]===""||f[k[0]]==null?"":f[k[0]]})});
 $("ctitle").scrollIntoView({behavior:"smooth"})}
+function recPend(c){var ya={},p={};reservas.forEach(function(r){if(r.campId===c.id&&r.tipo==="reserva")ya[String(r.email||"").trim().toLowerCase()]=1});
+reservas.forEach(function(r){if(r.campId===c.id&&r.tipo==="prereserva"&&r.recordadoAbre!==c.abre){var e=String(r.email||"").trim().toLowerCase();if(e&&!ya[e])p[e]=1}});return Object.keys(p).length}
+function recSet(b,c){var n=Date.now(),ini=c.abre-3600000,p=recPend(c);
+if(n<ini){b.disabled=true;b.textContent="Recordatorio: desde el "+fmt(ini)}
+else if(n>=c.abre+864e5){b.disabled=true;b.textContent="Recordatorio: plazo terminado"}
+else if(!p){b.disabled=true;b.textContent="Recordatorio: nadie pendiente"}
+else{b.disabled=false;b.textContent=b.dataset.sure?"Confirmar: avisar a "+p:"Avisar a "+p+(p===1?" prereserva":" prereservas")}}
+function updRec(){document.querySelectorAll(".recbtn").forEach(function(b){if(b.dataset.busy)return;champs.forEach(function(c){if(c.id===b.dataset.id)recSet(b,c)})})}
 function refreshAdmin(){
 if(!admin)return;
 var l=$("clist");l.textContent="";
@@ -615,6 +624,16 @@ if(pend)x.textContent="Confirmar: eliminar"+(np?" con "+np+" fotos":"");
 x.onclick=function(){if(delPend!==c.id){delPend=c.id;refreshAdmin();return}delPend=null;delChamp(c)};
 r.appendChild(E("span","",c.n));
 if(pend){var k=E("button","del dl","Cancelar");k.type="button";k.style.margin="0 0 0 6px";k.onclick=function(){delPend=null;refreshAdmin()};w.appendChild(k)}
+if(c.s==="soon"&&c.abre){var rb=E("button","del dl recbtn","");rb.type="button";rb.style.margin="0 0 0 6px";rb.dataset.id=c.id;
+rb.onclick=async function(){
+if(!rb.dataset.sure){rb.dataset.sure="1";recSet(rb,c);setTimeout(function(){delete rb.dataset.sure;recSet(rb,c)},6000);return}
+delete rb.dataset.sure;rb.disabled=true;rb.dataset.busy="1";$("dmsg").textContent="Enviando recordatorios…";
+try{var rr=await fetch("/api/recordatorios?camp="+encodeURIComponent(c.id),{credentials:"same-origin"});var dd=await rr.json().catch(function(){return{}});
+if(!rr.ok)throw new Error(dd.error||"Error");
+$("dmsg").textContent=dd.mensaje?dd.mensaje+(dd.empieza?" Empieza el "+fmt(dd.empieza)+".":""):(dd.total?"Recordatorio enviado a "+dd.total+(dd.total===1?" persona.":" personas."):"No había nadie pendiente de aviso.")}
+catch(er){$("dmsg").textContent="No se pudo enviar el recordatorio: "+er.message}
+delete rb.dataset.busy;if(window.mgvReload)window.mgvReload();recSet(rb,c)};
+recSet(rb,c);w.appendChild(rb)}
 var gl=E("a","del dl","Galería");gl.href="/campeonato/"+c.id;gl.style.cssText="display:inline-block;margin:0 0 0 6px;text-decoration:none";
 w.appendChild(gl);w.appendChild(e);w.appendChild(x);r.appendChild(w);l.appendChild(r)});
 }
@@ -670,7 +689,7 @@ catch(e){m.textContent="No se pudo guardar."}};
 window.MGV={E:E,$:$,view:view,galId:galId,me:function(){return ME},admin:function(){return admin},res:function(){return ME?(ME.reservas||[]):[]},camp:function(){var c=null;champs.forEach(function(x){if(x.id===galId)c=x});return c}};
 $("flg").src=$("lg").src;
 loadMe();
-setInterval(function(){var g=applyEff();if(g!==lastSig){lastSig=g;pick();drawAll()}document.querySelectorAll("[data-cd]").forEach(function(e){e.textContent=cdTxt(+e.dataset.cd)})},1000);
+setInterval(function(){var g=applyEff();if(g!==lastSig){lastSig=g;pick();drawAll()}document.querySelectorAll("[data-cd]").forEach(function(e){e.textContent=cdTxt(+e.dataset.cd)});if(admin)updRec()},1000);
 gf.onchange=drawGrid;
 $("packs").addEventListener("change",calcTot);
 $("pr").addEventListener("change",function(e){
@@ -718,7 +737,7 @@ renderAdmin();drawAll();
 if(!db){msg("Los campeonatos no están disponibles en esta sesión.");return}
 cc=db.collection("campeonatos");cf=db.collection("fotos");
 cc.orderBy("ts","desc").onSnapshot(function(s){
-champs=s.docs.map(function(x){var o=Object.assign({},x.data()||{});o.id=x.id;return o});lastSig=applyEff();pick();fillFilter();drawAll();refreshAdmin()},
+champs=s.docs.map(function(x){var o=Object.assign({},x.data()||{});o.id=x.id;return o});if(wantCamp&&champs.some(function(c){return c.id===wantCamp&&c.s==="soon"}))markPre(wantCamp);lastSig=applyEff();pick();fillFilter();drawAll();refreshAdmin()},
 function(){msg("No se pudieron cargar los campeonatos.")});
 cf.orderBy("ts","desc").onSnapshot(function(s){
 photos=s.docs.map(function(x){var o=Object.assign({},x.data()||{});o.id=x.id;return o});drawGrid();drawTrack();refreshAdmin()},
@@ -726,7 +745,7 @@ function(){msg("No se pudo cargar la galería.")});
 db.collection("ajustes").onSnapshot(function(s){aj={};s.docs.forEach(function(x){if(x.id==="web")aj=x.data()||{}});drawFooter();drawTrack();
 if(admin&&$("ae")){$("ae").value=aj.email||"";$("ai").value=aj.ig||"";$("ap").value=aj.pago||"";loadGest();loadCats()}},function(){});
 if(admin)db.collection("reservas").orderBy("ts","desc").onSnapshot(function(s){
-reservas=s.docs.map(function(x){var o=Object.assign({},x.data()||{});o.id=x.id;return o});drawRes();drawGrid()},function(){})
+reservas=s.docs.map(function(x){var o=Object.assign({},x.data()||{});o.id=x.id;return o});drawRes();drawGrid();refreshAdmin()},function(){})
 })()})();
 
 </script>

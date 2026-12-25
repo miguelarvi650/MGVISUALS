@@ -131,6 +131,32 @@ Es opcional. Sin estas claves, la web funciona igual, pero no habrá entrega de 
 
 **Limitaciones:** el reconocimiento facial no es perfecto (puede fallar o confundir a personas parecidas), por eso conviene que el cliente también escriba su dorsal. La lectura de dorsales con IA tampoco es infalible: un dorsal tapado o de lado puede no leerse. El ZIP se crea en el navegador del cliente: con cientos de fotos grandes puede tardar y conviene usar Wi-Fi.
 
+## Recordatorio de acceso anticipado a quien hizo prereserva
+Cuando llega la hora en la que quien hizo una **prereserva** ya puede reservar (**1 hora antes** de la apertura general), la web le manda **un correo** diciéndolo, con un **enlace directo** al formulario de reserva de ese campeonato (`https://tuweb.com/?reservar=<campeonato>#reservas`). Detalles:
+
+- Cada persona lo recibe **una sola vez** por apertura. Si cambias la hora de apertura del campeonato, se vuelve a avisar con la hora nueva.
+- **No** se avisa a quien ya había hecho su reserva de ese campeonato.
+- El enlace funciona desde cualquier dispositivo, pero **no da acceso por sí solo**: al reservar, el servidor comprueba que el correo escrito es el de una prereserva. Por eso el correo recuerda usar el mismo correo.
+- Si el aviso llega cuando ya han abierto las reservas para todos, el correo lo dice así. Pasadas 24 horas desde la apertura, ya no se envía.
+- Se envían en grupos de 40 con copia oculta (Gmail permite unos 500 destinatarios al día).
+
+**Cómo se lanza el aviso: a mano (no hay que configurar nada)**
+
+Entra en **Acceso creador → Campeonatos**. Cada campeonato en «Abren pronto» con hora de apertura tiene un botón de recordatorio:
+
+- **Antes de la hora:** sale desactivado y dice desde cuándo podrás usarlo (1 hora antes de la apertura): «Recordatorio: desde el 25 dic, 17:00». Se activa solo cuando llega, sin recargar la página.
+- **Cuando llega la hora:** pone «Avisar a N prereservas» (descuenta a quien ya hizo su reserva). Púlsalo **dos veces** (la primera pide confirmación) y se envía el correo a esas personas.
+- **Después:** queda desactivado («nadie pendiente») para que no se avise dos veces. Si alguien hace una prereserva más tarde, el botón vuelve a activarse con esa persona.
+- Funciona igual en el plan gratuito de Vercel: no necesita nada más.
+
+Lo único que tienes que hacer es acordarte de pulsarlo **a la hora en que empieza el acceso anticipado** (el botón te dice cuál es). Si lo pulsas más tarde, el aviso llega tarde, pero sigue sirviendo hasta 24 horas después de la apertura general.
+
+**Opcional: que se envíe solo.** Si algún día no quieres acordarte, hay que llamar cada 5 minutos a `/api/recordatorios`. Pasos: (1) en Vercel crea la variable **`CRON_SECRET`** con una clave larga (mínimo 16 caracteres) y vuelve a desplegar; (2) elige una forma de llamarlo:
+- **Vercel Pro:** añade a `vercel.json` `"crons": [{ "path": "/api/recordatorios", "schedule": "*/5 * * * *" }]`. **No lo pongas en el plan gratuito (Hobby):** según la documentación de Vercel solo admite tareas una vez al día y el despliegue falla si pides más frecuencia.
+- **Servicio gratuito (vale con cualquier plan):** por ejemplo **cron-job.org**, con la dirección `https://tuweb.com/api/recordatorios`, repetición cada 5 minutos y la cabecera `Authorization` con el valor `Bearer TU_CLAVE`.
+
+Para ver a cuántas personas se avisaría sin enviar nada, entra como creador y abre `https://tuweb.com/api/recordatorios?dry=1`.
+
 ## Textos legales (Términos y Condiciones y Política de Privacidad)
 Hay dos páginas listas: **`/terminos`** y **`/privacidad`** (archivos `public/terminos.html` y `public/privacidad.html`). Se enlazan desde las casillas de aceptación del formulario de reserva y del alta de cuenta, y desde el pie de la web. Están redactadas según cómo funciona esta web (reservas, pago con Stripe, cuentas con fecha de nacimiento, galería con contraseña…).
 
