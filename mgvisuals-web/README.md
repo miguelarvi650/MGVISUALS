@@ -66,7 +66,7 @@ El fondo de la portada es un collage con las fotos de `public/img/` (m01.jpg …
 ## Pago con tarjeta (Stripe)
 Es opcional. Si no configuras Stripe, la web sigue funcionando con el pago manual (Bizum, transferencia…) y tú marcas "pagada" en el panel.
 
-**Cómo funciona:** al reservar, el cliente ve el botón **Pagar ahora con tarjeta**, que lo lleva a la página de pago segura de Stripe (en español). Cuando paga, Stripe avisa a tu web, la reserva pasa **sola** a "pagada" y el cliente recibe el correo "Reserva confirmada". El mismo enlace de pago va en el correo "Hemos recibido tu reserva" y en **Mi cuenta** mientras la reserva esté pendiente. El cliente nunca escribe su tarjeta en tu web: lo hace en Stripe.
+**Cómo funciona:** al pulsar **Reservar y pagar**, el cliente va **directamente** a la página de pago segura de Stripe (en español), sin pasar por el justificante. Si cierra la ventana de pago, la reserva queda pendiente y puede pagar después con el enlace del correo o desde Mi cuenta. En las prereservas no hay pago. Cuando paga, Stripe avisa a tu web, la reserva pasa **sola** a "pagada" y el cliente recibe el correo "Reserva confirmada". El mismo enlace de pago va en el correo "Hemos recibido tu reserva" y en **Mi cuenta** mientras la reserva esté pendiente. El cliente nunca escribe su tarjeta en tu web: lo hace en Stripe.
 
 **Configuración (primero en modo de pruebas):**
 1. Crea tu cuenta en stripe.com y, en el panel, deja activado el **modo de pruebas**.
@@ -131,6 +131,14 @@ Es opcional. Sin estas claves, la web funciona igual, pero no habrá entrega de 
 
 **Limitaciones:** el reconocimiento facial no es perfecto (puede fallar o confundir a personas parecidas), por eso conviene que el cliente también escriba su dorsal. La lectura de dorsales con IA tampoco es infalible: un dorsal tapado o de lado puede no leerse. El ZIP se crea en el navegador del cliente: con cientos de fotos grandes puede tardar y conviene usar Wi-Fi.
 
+## SEO (posicionamiento en Google)
+- **`public/robots.txt`:** permite rastrear la web y bloquea `/api/`, `/admin` y `/cuenta`. Indica dónde está el sitemap.
+- **`public/sitemap.xml`:** estático, solo con la portada (`https://mgvisualsmedia.com/`). No incluye `/fotos`, `/cuenta`, `/admin`, `/campeonato/…` ni nada con datos de usuarios. Si algún día añades páginas públicas nuevas con contenido propio, añádelas aquí y actualiza la fecha `lastmod`.
+- **`public/index.html` (solo el `<head>`):** título, meta description, canonical, `robots: index, follow`, Open Graph y Twitter Card. La imagen para compartir es `public/og-image.jpg` (1200×630).
+- **`vercel.json` (`headers`):** `/admin`, `/cuenta`, `/campeonato/…` y `/api/…` llevan la cabecera `X-Robots-Tag: noindex, nofollow`, así que Google no los indexa. `/campeonato/` no se bloquea en `robots.txt` a propósito, para que Google pueda leer su `noindex`.
+- **Después de desplegar:** abre `/robots.txt` y `/sitemap.xml`; en Google Search Console añade el sitemap en *Sitemaps* y usa *Inspección de URLs* con la portada; para comprobar cómo se ve al compartir, usa el Depurador de Facebook (Sharing Debugger) o el Post Inspector de LinkedIn. Para ver las cabeceras: `curl -I https://mgvisualsmedia.com/admin`.
+- Mantén la variable `SITE_URL=https://mgvisualsmedia.com` en Vercel, para que los enlaces de los correos usen el mismo dominio.
+
 ## Cómo funciona cada cosa
 - **Plazas:** cada reserva descuenta una plaza de la fase actual. Cuando se agotan las plazas de todos los tipos de esa fase, pasa sola a la siguiente (el precio sube). Si solo se agota un tipo (individuales o combinadas), esa opción da "plazas agotadas" hasta que subas la fase a mano.
 - **Abren pronto:** pones la fecha y hora de apertura. Hay cuenta atrás y prereserva (sin pago). Quien prereserva puede reservar **1 hora antes**; el servidor lo comprueba por su email.
@@ -155,6 +163,9 @@ Es opcional. Sin estas claves, la web funciona igual, pero no habrá entrega de 
 ```
 vercel.json         Direcciones de las subpáginas
 public/index.html   La web (diseño y lógica de todas las páginas)
+public/robots.txt   Reglas para buscadores
+public/sitemap.xml  Mapa del sitio (solo páginas públicas)
+public/og-image.jpg Imagen al compartir en redes (Open Graph)
 public/shim.js      Conecta la web con la API
 public/mosaico.js   Collage de fotos de fondo de la portada
 public/img/         Las 17 fotos del collage (m01.jpg … m17.jpg)

@@ -1,0 +1,8 @@
+# MG Visuals Media — https://mgvisualsmedia.com
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /cuenta
+
+Sitemap: https://mgvisualsmedia.com/sitemap.xml

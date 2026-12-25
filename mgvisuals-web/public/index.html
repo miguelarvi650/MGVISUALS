@@ -3,7 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>MGVisuals — Fotografía deportiva</title>
+<title>MG Visuals Media | Fotografía deportiva de atletismo</title>
+<meta name="description" content="Fotografía deportiva profesional en campeonatos de atletismo. Reserva tus fotos, encuentra las tuyas con tu cara o tu dorsal y descárgalas en alta calidad.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://mgvisualsmedia.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MG Visuals Media">
+<meta property="og:locale" content="es_ES">
+<meta property="og:title" content="MG Visuals Media | Fotografía deportiva de atletismo">
+<meta property="og:description" content="Fotografía deportiva profesional en campeonatos de atletismo. Reserva tus fotos, encuentra las tuyas con tu cara o tu dorsal y descárgalas en alta calidad.">
+<meta property="og:url" content="https://mgvisualsmedia.com/">
+<meta property="og:image" content="https://mgvisualsmedia.com/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="MG Visuals Media: fotografía deportiva de atletismo. Cada meta merece su foto.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="MG Visuals Media | Fotografía deportiva de atletismo">
+<meta name="twitter:description" content="Fotografía deportiva profesional en campeonatos de atletismo. Reserva tus fotos, encuentra las tuyas con tu cara o tu dorsal y descárgalas en alta calidad.">
+<meta name="twitter:image" content="https://mgvisualsmedia.com/og-image.jpg">
 <style>
 :root{--bg:#fff;--surface:#f2f2f2;--text:#0a0a0a;--muted:#5e5e5e;--line:#d6d6d6;--accent:#0a0a0a;--accent-text:#fff;--ok:#0a0a0a;--warn:#5e5e5e;--bad:#b42318;--info:#0a0a0a;--serif:"Arial Black","Segoe UI Black","Helvetica Neue",Impact,Arial,sans-serif;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
@@ -209,7 +226,7 @@ h1 em,h2 em{font-style:italic;background:var(--text);color:var(--bg);padding:0 .
 <label class="check"><input type="checkbox" id="c"><span>He leído y acepto los <a href="#reservas">Términos y Condiciones</a> y la <a href="#reservas">Política de Privacidad</a>, incluyendo el uso de mis datos para la gestión del servicio y el envío de comunicaciones relacionadas con MGVisuals.</span></label>
 <button class="btn" type="submit" id="fbtn">Confirmar reserva</button>
 <p class="err" id="err" role="alert"></p>
-<p class="note">Al confirmar se descargará tu justificante de reserva en PDF. El pago se completa siguiendo las instrucciones que verás tras reservar.</p>
+<p class="note" id="fnote"></p>
 <div id="ok" role="status"></div>
 </form>
 </div></section>
@@ -266,7 +283,7 @@ if(view==="home"){var pq=new URLSearchParams(location.search).get("pago");
 if(pq){var pn=$("pagonote");pn.hidden=false;
 pn.textContent=pq==="ok"?"¡Gracias! Hemos recibido tu pago. En unos instantes te llegará el correo de confirmación de tu reserva.":(pq==="cancelado"?"Pago cancelado. Tu reserva sigue pendiente: puedes pagar con el enlace del correo o desde Mi cuenta.":"No se pudo abrir el pago. Inténtalo de nuevo desde el enlace del correo o desde Mi cuenta.");
 history.replaceState(null,"","/")}}
-document.title={home:"MGVisuals — Fotografía deportiva",cuenta:"Mi cuenta · MG Visuals",admin:"Acceso creador · MG Visuals",gal:"Fotos · MG Visuals",mis:"Mis fotos · MG Visuals"}[view];
+document.title={home:"MG Visuals Media | Fotografía deportiva de atletismo",cuenta:"Mi cuenta · MG Visuals",admin:"Acceso creador · MG Visuals",gal:"Fotos · MG Visuals",mis:"Mis fotos · MG Visuals"}[view];
 var ST={open:"Reservas abiertas",soon:"Próximamente",done:"Fotos disponibles",closed:"Agotado"};
 var K=[["p1","1 prueba €"],["p2","2 pruebas €"],["p3","3 pruebas €"],["pc","Combinadas €"],["q1","Plazas indiv."],["qc","Plazas comb."]];
 function E(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
@@ -523,7 +540,9 @@ var c=null;champs.forEach(function(x){if(x.id===galId)c=x});
 $("gt").textContent=c?c.n:(champs.length?"Campeonato no encontrado":"Cargando…");
 $("gd").textContent=c?(c.d||""):"";
 if(c){document.title=c.n+" · Fotos · MG Visuals"}}
-function drawAll(){fillRC();drawHero();drawTrack();drawMis();drawPricing();setGal();drawGrid();drawFooter();drawCd();$("fbtn").textContent=selC&&selC.es==="soon"?"Enviar prereserva":"Confirmar reserva";if(window.MGVFotos)MGVFotos.tick()}
+function fbLabel(){return selC&&selC.es==="soon"?"Enviar prereserva":(aj.stripe?"Reservar y pagar":"Confirmar reserva")}
+function fbNote(){return selC&&selC.es==="soon"?"Sin pago ahora: te avisaremos cuando abran las reservas.":(aj.stripe?"Al reservar irás directamente a la página de pago seguro de Stripe. La tarjeta la escribes allí, no en esta web.":"Al confirmar se descargará tu justificante de reserva en PDF. El pago se completa siguiendo las instrucciones que verás tras reservar.")}
+function drawAll(){fillRC();drawHero();drawTrack();drawMis();drawPricing();setGal();drawGrid();drawFooter();drawCd();$("fbtn").textContent=fbLabel();$("fnote").textContent=fbNote();if(window.MGVFotos)MGVFotos.tick()}
 function fillFilter(){
 var v=gf.value;gf.textContent="";
 var o=E("option","","Todos");o.value="";gf.appendChild(o);
@@ -625,16 +644,18 @@ else{var pk=document.querySelector("input[name=p]:checked");if(!pk)return bad("E
 if(!n||!s||!/^\S+@\S+\.\S+$/.test(e))return bad("Completa nombre, sexo y un email válido.");
 if(!$("c").checked)return bad("Debes aceptar los términos y la política de privacidad.");
 err.style.display="none";btn.disabled=true;btn.textContent="Enviando…";
+var redir=false;
 try{
 var resp=await fetch("/api/reservar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({campId:selC.id,nombre:n,sexo:s,email:e,tel:$("t").value.trim(),ig:$("i").value.trim(),pruebas:ch,key:key})});
 var d=await resp.json().catch(function(){return{}});
 if(!resp.ok){bad(d.error||"No se pudo enviar la reserva.");if(window.mgvReload)window.mgvReload();return}
+if(d.pagoUrl&&!pre){redir=true;btn.textContent="Abriendo el pago seguro…";location.href=d.pagoUrl;return}
 var r=d.reserva;r.emailOk=d.emailOk;r.pagoUrl=d.pagoUrl;
 if(pre)markPre(selC.id);
 showRes(r);
 if(window.mgvReload)window.mgvReload()
 }catch(x){bad("No se pudo conectar con el servidor.")}
-finally{btn.disabled=false;btn.textContent=selC&&selC.es==="soon"?"Enviar prereserva":"Confirmar reserva"}});
+finally{if(!redir){btn.disabled=false;btn.textContent=fbLabel()}}});
 
 
 (async function(){
