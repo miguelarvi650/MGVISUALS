@@ -131,8 +131,20 @@ Es opcional. Sin estas claves, la web funciona igual, pero no habrá entrega de 
 
 **Limitaciones:** el reconocimiento facial no es perfecto (puede fallar o confundir a personas parecidas), por eso conviene que el cliente también escriba su dorsal. La lectura de dorsales con IA tampoco es infalible: un dorsal tapado o de lado puede no leerse. El ZIP se crea en el navegador del cliente: con cientos de fotos grandes puede tardar y conviene usar Wi-Fi.
 
+## Cómo está organizado el panel de creador
+Al entrar en **Acceso creador** hay cuatro pestañas arriba (el botón «Cerrar sesión» queda siempre visible):
+
+| Pestaña | Qué hay dentro |
+|---|---|
+| **Estadísticas** (se abre por defecto) | Cifras de reservas, ingresos y descuentos, gráficos y resumen por código y por cuentas, con filtros por campeonato y periodo |
+| **Campeonatos** | Lista de campeonatos (editar, eliminar, galería de fotos y botón de recordatorio a prereservas), formulario para crear o editar un campeonato, lista de **reservas** (filtros, marcar como pagada, eliminar) y exportación a CSV |
+| **Códigos** | Códigos de descuento para clubes: lista y formulario |
+| **Ajustes** | Email de contacto, Instagram, instrucciones de pago, gastos de gestión y categorías por año de nacimiento |
+
+La dirección recuerda en qué pestaña estás (`/admin#codigos`, `/admin#ajustes`, `/admin#campeonatos`, `/admin#estadisticas`), así que al recargar la página vuelves al mismo sitio y puedes guardar un enlace directo a cada una.
+
 ## Códigos de descuento para clubes
-En **Acceso creador → Códigos de descuento** creas un código para cada club y se lo das a sus socios. Al reservar, el cliente lo escribe en el campo «Código de descuento (opcional)», pulsa **Aplicar** y ve al momento el desglose: *Precio 15,00 € − descuento CLUBAB 1,50 € + gastos de gestión 0,46 € = Total 13,96 €*.
+En **Acceso creador → pestaña Códigos** creas un código para cada club y se lo das a sus socios. Al reservar, el cliente lo escribe en el campo «Código de descuento (opcional)», pulsa **Aplicar** y ve al momento el desglose: *Precio 15,00 € − descuento CLUBAB 1,50 € + gastos de gestión 0,46 € = Total 13,96 €*.
 
 Cada código tiene: el **código** (letras, números, guion; lo escriben sin importar mayúsculas), el **club** o descripción, el **descuento** (porcentaje o importe fijo), los **campeonatos** donde vale (ninguno marcado = todos), una **fecha de caducidad** opcional, un **máximo de usos** opcional y un interruptor de **activo**. Con **Generar** se propone uno a partir del nombre del club.
 
@@ -146,7 +158,7 @@ Cada código tiene: el **código** (letras, números, guion; lo escriben sin imp
 - Consulta con tu gestor cómo anotar los descuentos en tu facturación.
 
 ## Estadísticas en el panel
-Arriba del panel de creador hay un resumen que se actualiza solo. Puedes filtrarlo por **campeonato** y por **periodo** (todo, 30 o 7 días):
+En la pestaña **Estadísticas** (la que se abre al entrar) hay un resumen que se actualiza solo. Puedes filtrarlo por **campeonato** y por **periodo** (todo, 30 o 7 días):
 
 - **Reservas** (pagadas y pendientes), **ingresos cobrados** (tu parte, sin gastos de gestión), **cobrado a clientes** (con gastos de gestión), **gastos de gestión**, **descuentos concedidos**, **pendiente de cobro** y **ticket medio**.
 - **Prereservas** y cuántas se han convertido en reserva.
@@ -167,7 +179,7 @@ Cuando llega la hora en la que quien hizo una **prereserva** ya puede reservar (
 
 **Cómo se lanza el aviso: a mano (no hay que configurar nada)**
 
-Entra en **Acceso creador → Campeonatos**. Cada campeonato en «Abren pronto» con hora de apertura tiene un botón de recordatorio:
+Entra en **Acceso creador → pestaña Campeonatos**. Cada campeonato en «Abren pronto» con hora de apertura tiene un botón de recordatorio:
 
 - **Antes de la hora:** sale desactivado y dice desde cuándo podrás usarlo (1 hora antes de la apertura): «Recordatorio: desde el 25 dic, 17:00». Se activa solo cuando llega, sin recargar la página.
 - **Cuando llega la hora:** pone «Avisar a N prereservas» (descuenta a quien ya hizo su reserva). Púlsalo **dos veces** (la primera pide confirmación) y se envía el correo a esas personas.
