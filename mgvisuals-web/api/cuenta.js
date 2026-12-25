@@ -49,7 +49,7 @@ module.exports = async (req, res) => {
         if (U.ageOf(nac) < 14 && b.tutor !== true) return bad("Si eres menor de 14 años, la cuenta la debe crear tu padre, madre o tutor.");
         const prev = await db.get("users", email);
         if (prev && prev.verified) return bad("Ya existe una cuenta con ese correo. Entra o recupera tu contraseña.", 409);
-        const rec = { id: email, nombre, sexo: clip(b.sexo, 30), tel: clip(b.tel, 40), ig: clip(b.ig, 60).replace(/^@/, ""), nacimiento: nac, tutor: U.ageOf(nac) < 14, avisos: b.avisos !== false, verified: false, ts: Date.now() };
+        const rec = { id: email, nombre, sexo: clip(b.sexo, 30), tel: clip(b.tel, 40), ig: clip(b.ig, 60).replace(/^@/, ""), nacimiento: nac, tutor: U.ageOf(nac) < 14, avisos: b.avisos === true, verified: false, ts: Date.now() };
         await save(rec);
         const link = base(req) + "/cuenta?verificar=" + encodeURIComponent(A.makePayloadToken({ t: "verify", e: email, v: rec.ts }, 48 * 36e5));
         try { await mail.verificar({ nombre, email }, link); } catch (e) { console.error(e); return bad("No pudimos enviar el correo de confirmación. Inténtalo más tarde.", 502); }

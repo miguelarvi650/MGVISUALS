@@ -131,6 +131,19 @@ Es opcional. Sin estas claves, la web funciona igual, pero no habrá entrega de 
 
 **Limitaciones:** el reconocimiento facial no es perfecto (puede fallar o confundir a personas parecidas), por eso conviene que el cliente también escriba su dorsal. La lectura de dorsales con IA tampoco es infalible: un dorsal tapado o de lado puede no leerse. El ZIP se crea en el navegador del cliente: con cientos de fotos grandes puede tardar y conviene usar Wi-Fi.
 
+## Textos legales (Términos y Condiciones y Política de Privacidad)
+Hay dos páginas listas: **`/terminos`** y **`/privacidad`** (archivos `public/terminos.html` y `public/privacidad.html`). Se enlazan desde las casillas de aceptación del formulario de reserva y del alta de cuenta, y desde el pie de la web. Están redactadas según cómo funciona esta web (reservas, pago con Stripe, cuentas con fecha de nacimiento, galería con contraseña…).
+
+**Para completarlas** abre **`public/legal.js`** y cambia los datos de la parte de arriba: tu nombre, NIF, domicilio y correo (obligatorios), y opcionalmente teléfono e Instagram. Se rellenan solos en las dos páginas. Mientras quede algo sin completar (empieza por «COMPLETAR»), las páginas muestran un aviso rojo y los huecos resaltados en amarillo, para que no se publique a medias.
+
+**Decisiones que tomas tú en ese mismo archivo** (los valores que vienen son solo un punto de partida): hasta cuántos días antes se puede cancelar con devolución (`cancelacionDias`, 7), plazo de entrega de las fotos (`entregaDias`, 30), meses que estará disponible la galería (`galeriaMeses`, 12) y la frase sobre el IVA (`iva`). Son compromisos que adquieres con tus clientes: cámbialos por lo que de verdad vas a cumplir.
+
+**Funciones que se explican según los interruptores** (`galeria`, `ia`, `facial`): deja en `true` solo las que usas. **`facial` viene en `false`** a propósito: el reconocimiento facial trata datos biométricos y necesita revisión legal antes de activarlo con público real; no lo actives sin ella.
+
+**Revísalos con un profesional**, sobre todo: (1) la exclusión del derecho de desistimiento para servicios con fecha concreta, (2) los plazos de conservación y (3) la lista de proveedores, que debe reflejar los que de verdad uses. Si cambias de proveedor (por ejemplo, si añades analítica o publicidad), actualiza los textos y, si usas cookies no técnicas, añade un aviso de cookies.
+
+Dos cambios de comportamiento para cumplir el RGPD: la casilla de **avisos por correo ya no viene marcada de serie** (el consentimiento debe ser una acción del usuario) y la casilla de aceptar los términos de la reserva **ya no incluye el envío de comunicaciones comerciales**.
+
 ## Categorías por año de nacimiento
 Las categorías las defines tú en **Acceso creador → Ajustes → Categorías por año de nacimiento**: para cada una pones el **nombre** y los años de nacimiento que abarca (**desde** y **hasta**, ambos incluidos; vacío = sin límite). Puedes añadir, quitar y renombrar las que quieras. Si un año encaja en dos categorías, gana la primera de la lista. Al instalar la web vienen cuatro de ejemplo (SUB 16 desde 2011, SUB 20 de 2007 a 2010, SUB 23 de 2004 a 2006 y Absoluta hasta 2003): **revísalas y ajústalas a tu temporada**.
 
@@ -175,7 +188,7 @@ En **Acceso creador → Ajustes** puedes activar unos **gastos de gestión de la
 - **Gmail:** permite unos 500 destinatarios al día desde una cuenta normal; cada destinatario de un aviso cuenta. Si tienes muchos atletas, ten en cuenta este límite.
 - **Variable opcional `SITE_URL`:** la dirección de tu web (por ejemplo `https://tuweb.vercel.app`). Se usa en los enlaces de los correos; si no la pones, se detecta sola.
 - **Cobro:** con Stripe configurado se cobra con tarjeta de forma automática; sin Stripe, el pago es manual (Bizum, transferencia…).
-- **Textos legales:** los enlaces de Términos y Privacidad no llevan a ninguna página. Guardas datos personales de clientes, así que necesitas tus propios textos legales.
+- **Textos legales:** ya hay unos borradores en `/terminos` y `/privacidad` (ver «Textos legales»). Son una plantilla adaptada a esta web, no asesoramiento legal: hazlos revisar por tu gestor o un abogado antes de usarlos con clientes reales.
 - **Seguridad:** cambia la contraseña si sospechas que alguien la conoce. Tras 8 intentos fallidos el acceso se bloquea 15 minutos.
 
 ## Estructura
