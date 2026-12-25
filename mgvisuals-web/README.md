@@ -131,6 +131,15 @@ Es opcional. Sin estas claves, la web funciona igual, pero no habrá entrega de 
 
 **Limitaciones:** el reconocimiento facial no es perfecto (puede fallar o confundir a personas parecidas), por eso conviene que el cliente también escriba su dorsal. La lectura de dorsales con IA tampoco es infalible: un dorsal tapado o de lado puede no leerse. El ZIP se crea en el navegador del cliente: con cientos de fotos grandes puede tardar y conviene usar Wi-Fi.
 
+## Gastos de gestión de la reserva (opcional)
+En **Acceso creador → Ajustes** puedes activar unos **gastos de gestión de la reserva** para que, tras la comisión de Stripe, te llegue el precio que has puesto. Pones un **porcentaje** y un **importe fijo** (por ejemplo 1,5 % + 0,25 €: consulta tu comisión real en tu cuenta de Stripe) y el panel te enseña un ejemplo en vivo.
+
+- **Cómo se ve:** en **Tarifas** sigue saliendo el precio (15 €) con un aviso de que se añaden gastos de gestión. En el **formulario**, al elegir el pack o las pruebas, el cliente ve el desglose: «Precio 15,00 € + gastos de gestión de la reserva 0,49 € = Total 15,49 €». Después aparece igual en Stripe (como un concepto aparte), en los correos y en el PDF.
+- **Se aplica a todas las reservas, sea cual sea el método de pago** (tarjeta, Bizum o transferencia). Es a propósito: en España no se puede cobrar más por pagar con tarjeta (artículo 35.3 del Real Decreto-ley 19/2018), y un cargo que solo aparece al pagar con tarjeta se considera recargo aunque se llame «gastos de gestión». No lo limites a Stripe.
+- **Las prereservas no pagan nada.** El importe lo calcula siempre el servidor; no se puede manipular desde el navegador.
+- La comisión real de Stripe cambia según el tipo y el origen de la tarjeta, así que el cálculo es una aproximación con la tarifa que tú indiques.
+- Consulta con tu gestor cómo repercute el IVA en este importe y si te conviene este modelo. Esto no es asesoramiento legal.
+
 ## SEO (posicionamiento en Google)
 - **`public/robots.txt`:** permite rastrear la web y bloquea `/api/`, `/admin` y `/cuenta`. Indica dónde está el sitemap.
 - **`public/sitemap.xml`:** estático, solo con la portada (`https://mgvisualsmedia.com/`). No incluye `/fotos`, `/cuenta`, `/admin`, `/campeonato/…` ni nada con datos de usuarios. Si algún día añades páginas públicas nuevas con contenido propio, añádelas aquí y actualiza la fecha `lastmod`.

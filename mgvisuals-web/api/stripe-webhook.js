@@ -20,12 +20,12 @@ async function handler(req, res) {
           try {
             const r = await db.get("reservas", code);
             if (r && r.estado !== "pagada") {
-              if (String(s.currency).toLowerCase() === "eur" && s.amount_total === Math.round(Number(r.precio) * 100)) {
+              if (String(s.currency).toLowerCase() === "eur" && s.amount_total === Math.round(Number(r.total != null ? r.total : r.precio) * 100)) {
                 r.estado = "pagada"; r.pagadaTs = Date.now(); r.pagadoPor = "stripe"; r.stripeSession = s.id;
                 await db.put("reservas", code, r);
                 try { await mail.confirmada(r, (await db.getKey("ajustes")) || {}); } catch (e) { console.error("email confirmada", e); }
               } else {
-                console.error("Importe de Stripe no coincide", code, s.amount_total, s.currency, r.precio);
+                console.error("Importe de Stripe no coincide", code, s.amount_total, s.currency, r.total != null ? r.total : r.precio);
                 r.stripeAviso = "El importe pagado en Stripe no coincide con el de la reserva (" + s.amount_total + " " + s.currency + ")";
                 await db.put("reservas", code, r);
               }

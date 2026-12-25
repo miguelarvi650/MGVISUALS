@@ -59,7 +59,9 @@ module.exports = async (req, res) => {
         await db.del("fotos", id); return res.status(200).json({ ok: true });
       case "ajustes:set": {
         const d = b.data || {};
-        await db.setKey("ajustes", { email: clip(d.email, 120), ig: clip(d.ig, 60).replace(/^@/, ""), pago: clip(d.pago, 1000) });
+        const gd = d.gestion || {}, lim = (v, max) => Math.min(max, Math.max(0, Number(String(v).replace(",", ".")) || 0));
+        await db.setKey("ajustes", { email: clip(d.email, 120), ig: clip(d.ig, 60).replace(/^@/, ""), pago: clip(d.pago, 1000),
+          gestion: { on: !!gd.on, pct: lim(gd.pct, 10), fijo: lim(gd.fijo, 5) } });
         return res.status(200).json({ ok: true });
       }
       case "reserva:update": {

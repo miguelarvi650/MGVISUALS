@@ -20,8 +20,16 @@ async function createSession(r, base) {
   p.set("payment_intent_data[description]", ("Reserva " + r.code + " - " + r.camp).slice(0, 300));
   p.set("line_items[0][quantity]", "1");
   p.set("line_items[0][price_data][currency]", "eur");
-  p.set("line_items[0][price_data][unit_amount]", String(Math.round(Number(r.precio) * 100)));
+  const baseC = Math.round(Number(r.precio) * 100);
+  const feeC = r.gestion > 0 ? Math.round(Number(r.total) * 100) - baseC : 0;
+  p.set("line_items[0][price_data][unit_amount]", String(baseC));
   p.set("line_items[0][price_data][product_data][name]", ("Fotos · " + r.camp + " · " + r.pack).slice(0, 240));
+  if (feeC > 0) {
+    p.set("line_items[1][quantity]", "1");
+    p.set("line_items[1][price_data][currency]", "eur");
+    p.set("line_items[1][price_data][unit_amount]", String(feeC));
+    p.set("line_items[1][price_data][product_data][name]", "Gastos de gestión de la reserva");
+  }
   const resp = await fetch("https://api.stripe.com/v1/checkout/sessions", {
     method: "POST",
     headers: { Authorization: "Bearer " + process.env.STRIPE_SECRET_KEY, "Content-Type": "application/x-www-form-urlencoded" },

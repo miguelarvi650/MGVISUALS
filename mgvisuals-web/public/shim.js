@@ -39,9 +39,13 @@
     return {
       orderBy: function (f, d) { ord = [f, d || "asc"]; return this; },
       onSnapshot: function (cb) {
+        var last = null;
         function fire() {
           var arr = (cache[name] || []).slice();
           if (ord) arr.sort(function (a, b) { var x = a[ord[0]] || 0, y = b[ord[0]] || 0; return ord[1] === "desc" ? y - x : x - y; });
+          var sig = JSON.stringify(arr);
+          if (sig === last) return;
+          last = sig;
           cb({ docs: arr.map(function (o) { var c = Object.assign({}, o); delete c.id; return { id: o.id, exists: true, data: function () { return c; } }; }) });
         }
         subs.push(fire); fire();

@@ -2,6 +2,7 @@ const crypto = require("crypto");
 const db = require("../lib/db");
 const mail = require("../lib/mail");
 const S = require("../lib/stripe");
+const F = require("../lib/fee");
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const clip = (v, n) => String(v == null ? "" : v).trim().slice(0, n);
 const num = (v) => (v === "" || v == null || isNaN(Number(v)) ? null : Number(v));
@@ -42,7 +43,7 @@ module.exports = async (req, res) => {
       if (!pre && estado !== "open") fail(409, "Este campeonato no admite reservas ahora.");
       const list = c.pruebas || [];
       const sel = [...new Set((Array.isArray(b.pruebas) ? b.pruebas : []).map((x) => clip(x, 60)).filter((x) => list.includes(x)))];
-      let pack = "Prereserva", precio = null, ch = sel;
+      let pack = "Prereserva", precio = null, ch = sel, gestion = 0, total = null;
       if (pre) {
         if (list.length && !sel.length) fail(400, "Elige al menos una prueba.");
       } else {
@@ -54,6 +55,7 @@ module.exports = async (req, res) => {
         else { key = ["p1", "p2", "p3"].includes(b.key) ? b.key : null; if (!key) fail(400, "Elige un pack de fotos."); ch = []; }
         precio = num(f[key]);
         if (precio === null) fail(400, "Ese pack no está disponible en esta fase.");
+        const g = F.calc(precio, aj.gestion); gestion = g.fee; total = g.total;
         const qk = key === "pc" ? "qc" : "q1", q = num(f[qk]);
         if (q !== null && q <= 0) fail(409, "Plazas agotadas en esta fase.");
         if (q !== null) f[qk] = q - 1;
@@ -64,7 +66,7 @@ module.exports = async (req, res) => {
       }
       const code = (pre ? "PRE-" : "MGV-") + Date.now().toString(36).toUpperCase().slice(-6) + crypto.randomBytes(2).toString("hex").toUpperCase();
       r = { code, tipo: pre ? "prereserva" : "reserva", abre: c.abre || 0, camp: c.n, campId: c.id, fecha: c.d || "", nombre, sexo, email,
-        tel: clip(b.tel, 40), ig: clip(b.ig, 60), pack, pruebas: ch, precio, estado: pre ? "prereserva" : "pendiente", ts: now };
+        tel: clip(b.tel, 40), ig: clip(b.ig, 60), pack, pruebas: ch, precio, gestion, total: total === null ? precio : total, estado: pre ? "prereserva" : "pendiente", ts: now };
       await db.put("reservas", code, r);
       if (pre) await db.redis.sadd("pre:" + c.id, email);
     } finally { await db.redis.del(lock); }

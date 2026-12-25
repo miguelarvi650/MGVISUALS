@@ -13,8 +13,10 @@ async function send(to, subject, lines, bcc) {
 }
 const firma = (aj) => ["", "MG Visuals" + (aj.email ? " · " + aj.email : "") + (aj.ig ? " · @" + aj.ig : "")];
 const pagoLines = (aj) => (aj.pago ? ["", "Cómo pagar:"].concat(String(aj.pago).split("\n")) : []);
+const eur = (n) => Number(n).toFixed(2).replace(".", ",") + " €";
 const resumen = (r) => ["Código: " + r.code, "Campeonato: " + r.camp + (r.fecha ? " (" + r.fecha + ")" : ""), "Pack: " + r.pack]
-  .concat(r.pruebas && r.pruebas.length ? ["Pruebas: " + r.pruebas.join(", ")] : []);
+  .concat(r.pruebas && r.pruebas.length ? ["Pruebas: " + r.pruebas.join(", ")] : [])
+  .concat(r.gestion > 0 ? ["Gastos de gestión de la reserva: " + eur(r.gestion), "Total: " + eur(r.total)] : []);
 const fmt = (ms) => new Date(ms).toLocaleString("es-ES", { timeZone: "Europe/Madrid", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 
 exports.recibida = (r, aj, payUrl) => send(r.email, "Hemos recibido tu reserva " + r.code,
