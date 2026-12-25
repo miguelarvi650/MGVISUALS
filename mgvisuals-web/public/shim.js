@@ -18,7 +18,7 @@
       cache.campeonatos = d.campeonatos || []; cache.fotos = d.fotos || [];
       cache.ajustes = [Object.assign({}, d.ajustes || {}, { id: "web" })];
     }).catch(function () {}).then(function () {
-      return admin ? J(API + "/admin").then(function (d) { cache.reservas = d.reservas || []; }).catch(function () {}) : null;
+      return admin ? J(API + "/admin").then(function (d) { cache.reservas = d.reservas || []; cache.codigos = d.codigos || []; cache.estadisticas = [Object.assign({ id: "cuentas" }, d.cuentas || {})]; }).catch(function () {}) : null;
     }).then(function () { subs.forEach(function (f) { f(); }); });
   }
   window.mgvReload = load;
@@ -26,7 +26,8 @@
     "campeonatos:set": ["camp:set"], "campeonatos:delete": ["camp:delete"],
     "fotos:set": ["foto:set"], "fotos:delete": ["foto:delete"],
     "ajustes:set": ["ajustes:set"],
-    "reservas:update": ["reserva:update"], "reservas:delete": ["reserva:delete"]
+    "reservas:update": ["reserva:update"], "reservas:delete": ["reserva:delete"],
+    "codigos:set": ["codigo:set"], "codigos:delete": ["codigo:delete"]
   };
   function write(name, op, id, data) {
     var m = MAP[name + ":" + op];

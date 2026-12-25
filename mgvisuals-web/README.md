@@ -131,6 +131,31 @@ Es opcional. Sin estas claves, la web funciona igual, pero no habrá entrega de 
 
 **Limitaciones:** el reconocimiento facial no es perfecto (puede fallar o confundir a personas parecidas), por eso conviene que el cliente también escriba su dorsal. La lectura de dorsales con IA tampoco es infalible: un dorsal tapado o de lado puede no leerse. El ZIP se crea en el navegador del cliente: con cientos de fotos grandes puede tardar y conviene usar Wi-Fi.
 
+## Códigos de descuento para clubes
+En **Acceso creador → Códigos de descuento** creas un código para cada club y se lo das a sus socios. Al reservar, el cliente lo escribe en el campo «Código de descuento (opcional)», pulsa **Aplicar** y ve al momento el desglose: *Precio 15,00 € − descuento CLUBAB 1,50 € + gastos de gestión 0,46 € = Total 13,96 €*.
+
+Cada código tiene: el **código** (letras, números, guion; lo escriben sin importar mayúsculas), el **club** o descripción, el **descuento** (porcentaje o importe fijo), los **campeonatos** donde vale (ninguno marcado = todos), una **fecha de caducidad** opcional, un **máximo de usos** opcional y un interruptor de **activo**. Con **Generar** se propone uno a partir del nombre del club.
+
+- **Un código por reserva**, no se acumulan. En las prereservas no se pueden usar (todavía no hay pago).
+- El descuento se aplica **antes de los gastos de gestión**: si los tienes activados, siguen calculándose sobre el precio ya rebajado, así que sigues cobrando exactamente lo que queda tras el descuento.
+- El descuento **nunca supera el precio**. Si un código deja la reserva en **0 €**, queda **confirmada sin pago** (el cliente recibe directamente el correo de confirmación y no pasa por Stripe).
+- Stripe no permite cobrar menos de **0,50 €**: si un código dejara el importe entre 0,01 € y 0,49 €, la web lo rechaza con un mensaje claro y no se gasta plaza.
+- **Los usos se cuentan con las reservas**: si borras una reserva hecha con un código, ese uso se libera. Si borras el código, las reservas que ya lo usaron se conservan.
+- **Seguridad:** los códigos nunca aparecen en la web pública. Tras 10 códigos incorrectos seguidos, esa conexión queda bloqueada unos 15 minutos para que nadie pueda adivinarlos. Usa códigos largos o poco obvios si quieres evitar que circulen fuera del club.
+- En los correos, el PDF, «Mi cuenta» y el CSV de reservas aparece el código y el descuento (el CSV trae las columnas `precio_lista`, `descuento` y `codigo_descuento`).
+- Consulta con tu gestor cómo anotar los descuentos en tu facturación.
+
+## Estadísticas en el panel
+Arriba del panel de creador hay un resumen que se actualiza solo. Puedes filtrarlo por **campeonato** y por **periodo** (todo, 30 o 7 días):
+
+- **Reservas** (pagadas y pendientes), **ingresos cobrados** (tu parte, sin gastos de gestión), **cobrado a clientes** (con gastos de gestión), **gastos de gestión**, **descuentos concedidos**, **pendiente de cobro** y **ticket medio**.
+- **Prereservas** y cuántas se han convertido en reserva.
+- Gráfico de **reservas por día**, **pruebas más reservadas**, **packs elegidos** y reparto por **sexo**.
+- Resumen **por código de descuento**: reservas, euros descontados y euros cobrados con cada club.
+- **Cuentas de atletas**: total, verificadas, con avisos activados y reparto por categoría (solo cifras: el panel no muestra datos personales de las cuentas).
+
+Las cifras de dinero salen de las reservas guardadas: «cobrado» cuenta las que están en estado **pagada**. Si marcas una reserva como pagada a mano (Bizum o transferencia), entra en las estadísticas.
+
 ## Recordatorio de acceso anticipado a quien hizo prereserva
 Cuando llega la hora en la que quien hizo una **prereserva** ya puede reservar (**1 hora antes** de la apertura general), la web le manda **un correo** diciéndolo, con un **enlace directo** al formulario de reserva de ese campeonato (`https://tuweb.com/?reservar=<campeonato>#reservas`). Detalles:
 

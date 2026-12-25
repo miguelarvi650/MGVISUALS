@@ -23,7 +23,7 @@ async function createSession(r, base) {
   const baseC = Math.round(Number(r.precio) * 100);
   const feeC = r.gestion > 0 ? Math.round(Number(r.total) * 100) - baseC : 0;
   p.set("line_items[0][price_data][unit_amount]", String(baseC));
-  p.set("line_items[0][price_data][product_data][name]", ("Fotos · " + r.camp + " · " + r.pack).slice(0, 240));
+  p.set("line_items[0][price_data][product_data][name]", ("Fotos · " + r.camp + " · " + r.pack + (r.descuento > 0 ? " · código " + r.codigo : "")).slice(0, 240));
   if (feeC > 0) {
     p.set("line_items[1][quantity]", "1");
     p.set("line_items[1][price_data][currency]", "eur");

@@ -2,6 +2,7 @@ const db = require("../lib/db");
 const mail = require("../lib/mail");
 const { isAdmin } = require("../lib/auth");
 const U = require("../lib/users");
+const C = require("../lib/codes");
 const IDRE = /^[a-z0-9-]{4,40}$/i;
 const BLOB = /^https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\//i;
 const clip = (v, n) => String(v == null ? "" : v).trim().slice(0, n);
@@ -18,7 +19,13 @@ module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   if (!isAdmin(req)) return res.status(401).json({ error: "No autorizado" });
   try {
-    if (req.method === "GET") return res.status(200).json({ reservas: await db.all("reservas") });
+    if (req.method === "GET") {
+      const cats = U.catList(((await db.getKey("ajustes")) || {}).categorias), users = await db.all("users"), por = {};
+      let sin = 0;
+      users.forEach((u) => { if (!u.verified) return; const k = U.catOf(u, cats); if (k) por[k.nombre] = (por[k.nombre] || 0) + 1; else sin++; });
+      return res.status(200).json({ reservas: await db.all("reservas"), codigos: await db.all("codigos"),
+        cuentas: { total: users.length, verificadas: users.filter((u) => u.verified).length, avisos: users.filter((u) => u.verified && u.avisos).length, porCategoria: por, sinCategoria: sin } });
+    }
     if (req.method !== "POST") return res.status(405).json({ error: "Método no permitido" });
     if (!String(req.headers["content-type"] || "").includes("application/json")) return res.status(415).json({ error: "Formato no válido" });
     const b = req.body || {}, id = clip(b.id, 40), bad = (m) => res.status(400).json({ error: m });
@@ -91,6 +98,19 @@ module.exports = async (req, res) => {
           try { await mail.confirmada(r, (await db.getKey("ajustes")) || {}); emailOk = true; } catch (e) { console.error("email confirmada", e); emailOk = false; }
         }
         return res.status(200).json({ ok: true, emailOk });
+      }
+      case "codigo:set": {
+        const d = b.data || {};
+        const r = C.clean({ ...d, codigo: id }, (await db.all("camps")).map((x) => x.id));
+        if (r.error) return bad(r.error);
+        const prev = await db.get("codigos", r.codigo);
+        if (d.nuevo && prev) return bad("Ya existe un código con ese nombre.");
+        await db.put("codigos", r.codigo, { ...r.rec, ts: prev ? prev.ts : Date.now() });
+        return res.status(200).json({ ok: true, codigo: r.codigo });
+      }
+      case "codigo:delete": {
+        const k = C.norm(id); if (!k) return bad("Código no válido");
+        await db.del("codigos", k); return res.status(200).json({ ok: true });
       }
       case "reserva:delete":
         await db.del("reservas", id); return res.status(200).json({ ok: true });

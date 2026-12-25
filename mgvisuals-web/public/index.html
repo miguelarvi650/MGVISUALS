@@ -122,6 +122,16 @@ figure img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background
 figcaption{font-size:12px;color:var(--muted);padding:8px 10px}
 .del{margin:0 10px 10px;border:1px solid var(--bad);color:var(--bad);background:transparent;border-radius:4px;padding:6px 10px;cursor:pointer;font:inherit;font-size:13px}
 .del:disabled{opacity:.55;cursor:not-allowed}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:12px 0}
+.kpi{border:1px solid var(--line);background:var(--bg);padding:10px 12px}
+.kpi b{display:block;font-size:20px;line-height:1.2;font-variant-numeric:tabular-nums}
+.kpi span{display:block;font-size:12px;color:var(--muted)}
+.sb{display:flex;align-items:center;gap:8px;font-size:13px;margin:4px 0}
+.sb .l{flex:0 0 34%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sb .t{flex:1;background:var(--line);height:10px}
+.sb .t i{display:block;height:10px;background:var(--text)}
+.sb .v{flex:0 0 auto;min-width:40px;text-align:right;font-variant-numeric:tabular-nums}
+.sh{font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;margin:20px 0 4px}
 .del.dl{border-color:var(--line);color:var(--text)}
 .adm{max-width:680px;margin:0 auto;background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:4px;padding:24px}
 .adm input[type=file]{width:100%;padding:12px;border:1px dashed var(--line);border-radius:4px;background:var(--bg);color:var(--text);font:inherit}
@@ -227,6 +237,7 @@ h1 em,h2 em{font-style:italic;background:var(--text);color:var(--bg);padding:0 .
 <label class="f" id="pkl">Pack de fotos</label>
 <div class="packs" id="packs"></div>
 <div id="prw" style="display:none"><label class="f">Elige tus pruebas* <span id="prn" class="note"></span></label><div id="pr" class="prs"></div><p class="note" id="ptot" style="display:none"></p></div>
+<div id="cdw" style="margin-top:16px"><label class="f" for="cd">Código de descuento (opcional)</label><div style="display:flex;gap:8px"><input type="text" id="cd" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Si perteneces a un club"><button type="button" class="btn ghost" id="cdb" style="width:auto;margin:0;padding:0 18px">Aplicar</button></div><p class="note" id="cdm" style="text-align:left;margin:6px 0 0" role="status"></p></div>
 <p class="note" id="ftot" style="text-align:left;font-weight:700;color:var(--text);margin:16px 0 0"></p>
 <label class="check"><input type="checkbox" id="c"><span>He leído y acepto los <a href="/terminos" target="_blank" rel="noopener">Términos y Condiciones</a> y la <a href="/privacidad" target="_blank" rel="noopener">Política de Privacidad</a>, y que se usen mis datos para gestionar mi reserva y enviarme las comunicaciones necesarias sobre ella.</span></label>
 <button class="btn" type="submit" id="fbtn">Confirmar reserva</button>
@@ -278,7 +289,7 @@ document.getElementById("prev").onclick=function(){tr.scrollBy({left:-310,behavi
 document.getElementById("next").onclick=function(){tr.scrollBy({left:310,behavior:"smooth"})};
 
 (function(){
-var db=null,assets=null,dl=null,admin=false,cc=null,cf=null,champs=[],photos=[],selC=null,formCamp=null,ed=null,aj={},reservas=[],lastSig="",delPend=null;
+var db=null,assets=null,dl=null,admin=false,cc=null,cf=null,champs=[],photos=[],selC=null,formCamp=null,applied=null,ed=null,aj={},reservas=[],lastSig="",delPend=null;
 var $=function(i){return document.getElementById(i)};
 var tr=$("track"),gm=$("gmsg"),grid=$("grid"),gf=$("gf"),box=$("admbox");
 var path=location.pathname.replace(/\/+$/,"")||"/",view="home",galId=null,wantCamp=null;
@@ -317,6 +328,7 @@ if(x||y){var l=E("div","links");if(x)l.appendChild(x);if(y)l.appendChild(y);a.ap
 if(x){a.className+=" click";a.onclick=function(e){if(e.target.closest("a"))return;x.click()}}
 tr.appendChild(a)})}
 function drawPacks(){
+if(formCamp!==(selC&&selC.id)){applied=null;if($("cd")){$("cd").value="";$("cdm").textContent=""}}
 var pk=$("packs"),f=cur(selC),keepK=formCamp===(selC&&selC.id)?(pk.querySelector("input:checked")||{dataset:{}}).dataset.k:null;pk.textContent="";
 $("bn").textContent=selC?selC.n:"Sin campeonato abierto";
 if(!f){pk.appendChild(E("p","sub","Sin precios disponibles."));drawPruebas();calcTot();formCamp=selC&&selC.id;return}
@@ -373,13 +385,15 @@ var f=cur(selC);if(!f)return null;
 if((selC.pruebas||[]).length){var r=sel();return r.ok?r.precio:null}
 var rd=document.querySelector("input[name=p]:checked");if(!rd)return null;
 var v=f[rd.dataset.k];return v===""||v==null?null:Number(v)}
+function discOf(p){if(!applied)return 0;var pc=Math.round(Number(p)*100);if(!(pc>0))return 0;var d=applied.tipo==="pct"?Math.round(pc*Number(applied.valor)/100):Math.round(Number(applied.valor)*100);return Math.min(Math.max(d,0),pc)/100}
 function calcTot(){
 var t=$("ftot");if(!t)return;
 if(selC&&selC.es==="soon"){t.textContent="Prereserva sin pago: te avisaremos al abrir y podrás reservar 1 hora antes.";return}
 var p=curPrecio();
 if(p==null){t.textContent=(selC&&(selC.pruebas||[]).length)?"Elige tus pruebas para ver el precio.":"";return}
-var x=feeOf(p);
-t.textContent=x.fee>0?"Precio "+eur(p)+" + gastos de gestión de la reserva "+eur(x.fee)+" = Total "+eur(x.total):"Total: "+eur(p)}
+var d=(applied&&selC&&applied.campId===selC.id)?discOf(p):0,pn=(Math.round(p*100)-Math.round(d*100))/100,x=feeOf(pn);
+if(d<=0&&x.fee<=0){t.textContent="Total: "+eur(p);return}
+t.textContent="Precio "+eur(p)+(d>0?" − descuento "+applied.codigo+" "+eur(d):"")+(x.fee>0?" + gastos de gestión de la reserva "+eur(x.fee):"")+" = Total "+eur(x.total)+(x.total===0?" (se confirma sin pago)":"")}
 var catEd=[];
 function catRows(){var b=$("catrows");if(!b)return;b.textContent="";
 catEd.forEach(function(c,i){var r=E("div","fr");r.style.cssText="grid-template-columns:2fr 1fr 1fr auto;align-items:center";
@@ -419,7 +433,7 @@ if(!dl)return;
 var J=window.jspdf&&window.jspdf.jsPDF;
 try{
 var L1=function(x){return String(x).replace(/€/g," EUR").replace(/[—–·]/g,"-").replace(/[^\x00-\xFF]/g,"")};
-var rows=[["Codigo",r.code],["Campeonato",r.camp],["Fecha y lugar",r.fecha],["Nombre",r.nombre],["Sexo",r.sexo],["Email",r.email],["Telefono",r.tel],["Instagram",r.ig],["Pack",r.pack],["Pruebas",r.pruebas.length?r.pruebas.join(", "):""],["Gastos de gestion",r.gestion>0?eur(r.gestion):""],["Total",r.gestion>0?eur(r.total):""],["Estado",r.tipo==="prereserva"?"Prereserva - sin pago":"Pendiente de pago"],["Fecha de reserva",new Date(r.ts).toLocaleString("es-ES")]].filter(function(x){return x[1]});
+var rows=[["Codigo",r.code],["Campeonato",r.camp],["Fecha y lugar",r.fecha],["Nombre",r.nombre],["Sexo",r.sexo],["Email",r.email],["Telefono",r.tel],["Instagram",r.ig],["Pack",r.pack],["Pruebas",r.pruebas.length?r.pruebas.join(", "):""],["Codigo de descuento",r.descuento>0?r.codigo:""],["Descuento",r.descuento>0?"-"+eur(r.descuento):""],["Gastos de gestion",r.gestion>0?eur(r.gestion):""],["Total",(r.gestion>0||r.descuento>0)?eur(r.total):""],["Estado",r.tipo==="prereserva"?"Prereserva - sin pago":(r.estado==="pagada"?"Confirmada":"Pendiente de pago")],["Fecha de reserva",new Date(r.ts).toLocaleString("es-ES")]].filter(function(x){return x[1]});
 if(J){var d=new J(),y=22;try{d.addImage($("lg").src,"PNG",20,14,60,60*116/539);y=40}catch(e){}d.setFontSize(20);d.text("MGVisuals - "+(r.tipo==="prereserva"?"Prereserva":"Reserva")+" de fotos",20,y);y+=12;d.setFontSize(12);
 rows.forEach(function(x){var t=d.splitTextToSize(L1(x[0]+": "+x[1]),170);d.text(t,20,y);y+=7*t.length});
 if(aj.pago){y+=6;d.text(d.splitTextToSize(L1("Pago: "+aj.pago),170),20,y)}
@@ -430,9 +444,9 @@ await dl.save({filename:"reserva-"+r.code+".txt",data:tx})}
 function showRes(r){
 var ok=$("ok");ok.textContent="";
 ok.appendChild(E("div","",(r.tipo==="prereserva"?"Prereserva registrada":"Reserva registrada")+" · Código "+r.code));
-var d=E("div","note","Campeonato: "+r.camp+" · "+r.pack+(r.pruebas.length?" · Pruebas: "+r.pruebas.join(", "):"")+(r.gestion>0?" · Gastos de gestión: "+eur(r.gestion)+" · Total: "+eur(r.total):"")+(r.tipo==="prereserva"?". Sin pago ahora."+(r.abre?" Podrás reservar desde "+fmt(r.abre-3600000)+" (1 hora antes de la apertura, el "+fmt(r.abre)+"), desde este mismo dispositivo.":" Te avisaremos cuando abran las reservas."):". Estado: pendiente de pago."));
+var d=E("div","note","Campeonato: "+r.camp+" · "+r.pack+(r.pruebas.length?" · Pruebas: "+r.pruebas.join(", "):"")+(r.descuento>0?" · Descuento (código "+r.codigo+"): −"+eur(r.descuento):"")+(r.gestion>0?" · Gastos de gestión: "+eur(r.gestion):"")+((r.gestion>0||r.descuento>0)?" · Total: "+eur(r.total):"")+(r.tipo==="prereserva"?". Sin pago ahora."+(r.abre?" Podrás reservar desde "+fmt(r.abre-3600000)+" (1 hora antes de la apertura, el "+fmt(r.abre)+"), desde este mismo dispositivo.":" Te avisaremos cuando abran las reservas."):(r.estado==="pagada"?". Estado: confirmada (no hay nada que pagar).":". Estado: pendiente de pago.")));
 d.style.color="var(--text)";ok.appendChild(d);
-if(aj.pago&&r.tipo!=="prereserva"){var p=E("div","note","Pago: "+aj.pago);p.style.color="var(--text)";p.style.whiteSpace="pre-wrap";ok.appendChild(p)}
+if(aj.pago&&r.tipo!=="prereserva"&&r.estado!=="pagada"){var p=E("div","note","Pago: "+aj.pago);p.style.color="var(--text)";p.style.whiteSpace="pre-wrap";ok.appendChild(p)}
 if(r.pagoUrl){var pg=E("a","btn","Pagar ahora con tarjeta →");pg.href=r.pagoUrl;pg.style.cssText="margin-top:12px;display:block;text-align:center";ok.appendChild(pg)}
 var b=E("button","btn","Descargar justificante (PDF)");b.type="button";b.style.marginTop="12px";b.onclick=function(){pdf(r)};ok.appendChild(b);
 var em=E("div","note",r.emailOk===false?"No hemos podido enviar el correo de confirmación. Guarda tu justificante.":"Te hemos enviado un correo a "+r.email+".");em.style.color="var(--text)";ok.appendChild(em);
@@ -538,7 +552,7 @@ rs.forEach(function(r){
 var d=E("div","rsv");
 d.appendChild(E("b","",r.code+" · "+(EST[r.estado]||r.estado)));
 d.appendChild(E("div","meta",r.camp+(r.fecha?" · "+r.fecha:"")));
-d.appendChild(E("div","meta",(r.tipo==="prereserva"?"Prereserva":r.pack+(r.gestion>0?" + "+eur(r.gestion)+" de gestión = "+eur(r.total):""))+(r.pruebas&&r.pruebas.length?" · "+r.pruebas.join(", "):"")));
+d.appendChild(E("div","meta",(r.tipo==="prereserva"?"Prereserva":r.pack+(r.descuento>0?" − "+eur(r.descuento)+" (código "+r.codigo+")":"")+(r.gestion>0?" + "+eur(r.gestion)+" de gestión":"")+((r.gestion>0||r.descuento>0)?" = "+eur(r.total):""))+(r.pruebas&&r.pruebas.length?" · "+r.pruebas.join(", "):"")));
 if(r.pagoUrl){var pp=E("a","btn","Pagar ahora con tarjeta");pp.href=r.pagoUrl;pp.style.cssText="margin-top:10px;display:block;text-align:center";d.appendChild(pp)}
 var x=E("button","btn ghost","Descargar justificante (PDF)");x.type="button";x.style.marginTop="10px";x.onclick=function(){pdf(r)};d.appendChild(x);p.appendChild(d)});
 }else{
@@ -590,7 +604,7 @@ $("gd").textContent=c?(c.d||""):"";
 if(c){document.title=c.n+" · Fotos · MG Visuals"}}
 function fbLabel(){return selC&&selC.es==="soon"?"Enviar prereserva":(aj.stripe?"Reservar y pagar":"Confirmar reserva")}
 function fbNote(){return selC&&selC.es==="soon"?"Sin pago ahora: te avisaremos cuando abran las reservas.":(aj.stripe?"Al reservar irás directamente a la página de pago seguro de Stripe. La tarjeta la escribes allí, no en esta web.":"Al confirmar se descargará tu justificante de reserva en PDF. El pago se completa siguiendo las instrucciones que verás tras reservar.")}
-function drawAll(){fillRC();drawHero();drawTrack();drawMis();drawPricing();drawGest();setGal();drawGrid();drawFooter();drawCd();$("fbtn").textContent=fbLabel();$("fnote").textContent=fbNote();if(window.MGVFotos)MGVFotos.tick()}
+function drawAll(){fillRC();drawHero();drawTrack();drawMis();drawPricing();drawGest();setGal();drawGrid();drawFooter();drawCd();$("fbtn").textContent=fbLabel();$("fnote").textContent=fbNote();$("cdw").style.display=(selC&&selC.es==="open")?"":"none";if(window.MGVFotos)MGVFotos.tick()}
 function fillFilter(){
 var v=gf.value;gf.textContent="";
 var o=E("option","","Todos");o.value="";gf.appendChild(o);
@@ -603,6 +617,98 @@ clearForm();ed=c;$("ctitle").textContent="Editando: "+c.n;
 $("cn").value=c.n||"";$("cp").value=(c.pruebas||[]).join("\n");$("cd").value=c.d||"";$("cs").value=c.s||"open";$("cfa").value=String(c.fase||0);$("ab").value=c.abre?toLocal(c.abre):"";togAb();document.querySelectorAll("#ccats input").forEach(function(x){x.checked=(c.cats||[]).indexOf(x.value)>=0});$("cav").checked=false;
 (c.fases||[]).forEach(function(f,i){K.forEach(function(k){$("f"+i+k[0]).value=f[k[0]]===""||f[k[0]]==null?"":f[k[0]]})});
 $("ctitle").scrollIntoView({behavior:"smooth"})}
+var codigos=[],cuentas={},cdEd=null,cdSure=null;
+function campName(id){var n=id;champs.forEach(function(c){if(c.id===id)n=c.n});return n}
+function cdUsos(code){var n=0,d=0;reservas.forEach(function(r){if(r.codigo===code&&r.tipo==="reserva"){n++;d+=Number(r.descuento)||0}});return{n:n,d:Math.round(d*100)/100}}
+function cdDesc(c){return c.tipo==="pct"?String(c.valor).replace(".",",")+" %":eur(c.valor)}
+function cdMsg(t){var m=$("cd-msg");if(m)m.textContent=t}
+function cdCamps(sel){var b=$("cd-camps");if(!b)return;var on={};(sel||Array.prototype.map.call(b.querySelectorAll("input:checked"),function(x){return x.value})).forEach(function(i){on[i]=1});b.textContent="";
+champs.forEach(function(c){var l=E("label"),i=E("input");i.type="checkbox";i.value=c.id;i.checked=!!on[c.id];l.appendChild(i);l.appendChild(document.createTextNode(c.n));b.appendChild(l)})}
+function cdForm(c){cdEd=c?c.id:null;$("cd-title").textContent=c?"Editando: "+c.id:"Nuevo código";
+$("cd-code").value=c?c.id:"";$("cd-code").disabled=!!c;$("cd-gen").disabled=!!c;$("cd-club").value=c?c.club||"":"";$("cd-tipo").value=c?c.tipo:"pct";
+$("cd-valor").value=c?String(c.valor).replace(".",","):"";$("cd-hasta").value=c?c.hasta||"":"";$("cd-max").value=c&&c.max?c.max:"";$("cd-activo").checked=c?!!c.activo:true;cdCamps(c?c.camps||[]:[])}
+function drawCodes(){var l=$("cd-list");if(!l)return;l.textContent="";
+if(!codigos.length){l.appendChild(E("p","note","Todavía no has creado ningún código."));return}
+codigos.slice().sort(function(a,b){return(b.ts||0)-(a.ts||0)}).forEach(function(c){
+var u=cdUsos(c.id),row=E("div","row"),w=E("span");
+row.appendChild(E("span","",c.id+" · "+(c.club||"sin club")+" · −"+cdDesc(c)+" · "+(c.camps&&c.camps.length?c.camps.map(campName).join(", "):"todos los campeonatos")+(c.hasta?" · caduca el "+c.hasta.split("-").reverse().join("/"):"")+" · usos: "+u.n+(c.max?" de "+c.max:"")+(u.d>0?" ("+eur(u.d)+" descontados)":"")+(c.activo?"":" · DESACTIVADO")));
+var t=E("button","del dl",c.activo?"Desactivar":"Activar"),e=E("button","del dl","Editar"),x=E("button","del",cdSure===c.id?"Confirmar: eliminar":"Eliminar");
+[t,e,x].forEach(function(b){b.type="button";b.style.margin="0 0 0 6px"});
+t.onclick=async function(){try{await db.collection("codigos").doc(c.id).set({club:c.club,tipo:c.tipo,valor:c.valor,camps:c.camps||[],hasta:c.hasta||"",max:c.max||0,activo:!c.activo});cdMsg(c.id+(c.activo?" desactivado.":" activado."))}catch(er){cdMsg(er.message)}};
+e.onclick=function(){cdForm(c);cdMsg("");$("cd-title").scrollIntoView({behavior:"smooth"})};
+x.onclick=async function(){if(cdSure!==c.id){cdSure=c.id;drawCodes();return}cdSure=null;try{await db.collection("codigos").doc(c.id).delete();if(cdEd===c.id)cdForm(null);cdMsg("Código eliminado. Las reservas que ya lo usaron se conservan.")}catch(er){cdMsg(er.message)}};
+w.appendChild(t);w.appendChild(e);w.appendChild(x);row.appendChild(w);l.appendChild(row)})}
+function wireCodes(){
+$("cd-gen").onclick=function(){var b=$("cd-club").value.replace(/[^A-Za-z0-9]/g,"").toUpperCase().slice(0,8)||"CLUB";$("cd-code").value=b+Math.floor(1000+Math.random()*9000)};
+$("cd-new").onclick=function(){cdForm(null);cdMsg("")};
+$("cd-save").onclick=async function(){
+var code=$("cd-code").value.trim().toUpperCase();if(!code){cdMsg("Escribe el código (o pulsa Generar).");return}
+var d={club:$("cd-club").value.trim(),tipo:$("cd-tipo").value,valor:$("cd-valor").value.trim(),camps:Array.prototype.map.call($("cd-camps").querySelectorAll("input:checked"),function(x){return x.value}),hasta:$("cd-hasta").value,max:$("cd-max").value.trim(),activo:$("cd-activo").checked,nuevo:!cdEd};
+try{await db.collection("codigos").doc(code).set(d);cdForm(null);cdMsg("Código "+code+" guardado.")}catch(e){cdMsg(e.message)}};
+cdForm(null);drawCodes()}
+function dia(ms){return new Date(ms).toLocaleDateString("sv-SE",{timeZone:"Europe/Madrid"})}
+function drawStats(){
+var box=$("stats");if(!box)return;
+var fc=$("st-c"),fp=$("st-p"),cur=fc.value;
+fc.textContent="";var o=E("option","","Todos los campeonatos");o.value="";fc.appendChild(o);
+champs.forEach(function(c){var q=E("option","",c.n);q.value=c.id;fc.appendChild(q)});
+if(!Array.prototype.some.call(fc.options,function(q){return q.value===cur}))cur="";fc.value=cur;
+var camp=fc.value,per=fp.value,now=Date.now(),desde=per==="all"?0:now-Number(per)*864e5;
+var R=reservas.filter(function(r){return(!camp||r.campId===camp)&&(r.ts||0)>=desde});
+var res=R.filter(function(r){return r.tipo==="reserva"}),pre=R.filter(function(r){return r.tipo==="prereserva"});
+var pag=res.filter(function(r){return r.estado==="pagada"}),pen=res.filter(function(r){return r.estado==="pendiente"});
+function sum(a,f){return Math.round(a.reduce(function(t,r){return t+(Number(f(r))||0)},0)*100)/100}
+function tot(r){return r.total!=null?r.total:r.precio}
+var ingresos=sum(pag,function(r){return r.precio}),cobrado=sum(pag,tot),gest=sum(pag,function(r){return r.gestion}),desc=sum(res,function(r){return r.descuento}),pendT=sum(pen,tot);
+var pk={},preK={};pre.forEach(function(r){preK[r.campId+"|"+String(r.email).toLowerCase()]=1});
+var resK={};res.forEach(function(r){resK[r.campId+"|"+String(r.email).toLowerCase()]=1});
+var nPre=Object.keys(preK).length,conv=Object.keys(preK).filter(function(k){return resK[k]}).length;
+box.textContent="";
+function kpi(l,v,sub){var d=E("div","kpi");d.appendChild(E("span","",l));d.appendChild(E("b","",v));d.appendChild(E("span","",sub||""));return d}
+var g=E("div","kpis");
+g.appendChild(kpi("Reservas",String(res.length),pag.length+" pagadas · "+pen.length+" pendientes"));
+g.appendChild(kpi("Ingresos cobrados",eur(ingresos),"tu parte, sin gastos de gestión"));
+g.appendChild(kpi("Cobrado a clientes",eur(cobrado),"con gastos de gestión"));
+g.appendChild(kpi("Gastos de gestión",eur(gest),"en reservas pagadas"));
+g.appendChild(kpi("Descuentos",eur(desc),"concedidos con códigos"));
+g.appendChild(kpi("Pendiente de cobro",eur(pendT),pen.length+" reservas sin pagar"));
+g.appendChild(kpi("Ticket medio",eur(pag.length?ingresos/pag.length:0),"por reserva pagada"));
+g.appendChild(kpi("Prereservas",String(nPre),nPre?conv+(conv===1?" ya ha reservado (":" ya han reservado (")+Math.round(conv*100/nPre)+" %)":"nadie todavía"));
+box.appendChild(g);
+function bars(titulo,items,fmtv){box.appendChild(E("div","sh",titulo));
+if(!items.length){box.appendChild(E("p","note","Sin datos todavía."));return}
+var mx=Math.max.apply(null,items.map(function(i){return i.v}))||1;
+items.forEach(function(i){var r=E("div","sb"),t=E("div","t"),b=E("i");b.style.width=Math.max(2,Math.round(i.v*100/mx))+"%";t.appendChild(b);
+r.appendChild(E("span","l",i.l));r.appendChild(t);r.appendChild(E("span","v",fmtv?fmtv(i.v):String(i.v)));box.appendChild(r)})}
+function top(map,n){return Object.keys(map).map(function(k){return{l:k,v:map[k]}}).sort(function(a,b){return b.v-a.v}).slice(0,n||10)}
+// reservas por día
+var N=per==="7"?7:30,days=[],cnt={};
+for(var i=N-1;i>=0;i--)days.push(dia(now-i*864e5));
+res.forEach(function(r){var d=dia(r.ts||0);cnt[d]=(cnt[d]||0)+1});
+box.appendChild(E("div","sh","Reservas por día (últimos "+N+" días)"));
+var mxd=Math.max.apply(null,days.map(function(d){return cnt[d]||0}))||1,ch=E("div","");ch.style.cssText="display:flex;align-items:flex-end;gap:2px;height:70px;border-bottom:1px solid var(--line)";
+days.forEach(function(d){var c=cnt[d]||0,b=E("div","");b.title=d.split("-").reverse().slice(0,2).join("/")+": "+c;b.style.cssText="flex:1;min-width:3px;background:var(--text);height:"+(c?Math.max(4,Math.round(c*66/mxd)):1)+"px;opacity:"+(c?1:.25);ch.appendChild(b)});
+box.appendChild(ch);
+box.appendChild(E("p","note","Pico: "+mxd+" reservas en un día. Pasa el ratón por una barra para ver el día.")).style.textAlign="left";
+var pr={};res.forEach(function(r){if(/^Combinadas/.test(r.pack||""))pr["Combinadas"]=(pr["Combinadas"]||0)+1;(r.pruebas||[]).forEach(function(x){pr[x]=(pr[x]||0)+1})});
+bars("Pruebas más reservadas",top(pr,10));
+var pc={};res.forEach(function(r){var k=/^Combinadas/.test(r.pack||"")?"Combinadas":/^1 prueba/.test(r.pack||"")?"1 prueba":/^2 pruebas/.test(r.pack||"")?"2 pruebas":/^3 pruebas/.test(r.pack||"")?"3 pruebas":"Otros";pc[k]=(pc[k]||0)+1});
+bars("Packs elegidos",top(pc,5));
+var sx={};res.forEach(function(r){var k=r.sexo||"Sin indicar";sx[k]=(sx[k]||0)+1});
+bars("Por sexo",top(sx,4));
+// códigos de descuento
+box.appendChild(E("div","sh","Códigos de descuento (en las reservas de este filtro)"));
+var cg={};res.forEach(function(r){var k=r.codigo||"";cg[k]=cg[k]||{n:0,d:0,i:0};cg[k].n++;cg[k].d+=Number(r.descuento)||0;if(r.estado==="pagada")cg[k].i+=Number(r.precio)||0});
+var ks=Object.keys(cg).sort(function(a,b){return cg[b].n-cg[a].n});
+if(!ks.length)box.appendChild(E("p","note","Sin datos todavía."));
+ks.forEach(function(k){var c=cg[k],cd=codigos.filter(function(x){return x.id===k})[0];
+box.appendChild(E("p","note",(k?k+(cd&&cd.club?" · "+cd.club:""):"Sin código")+": "+c.n+(c.n===1?" reserva":" reservas")+(k?" · "+eur(Math.round(c.d*100)/100)+" de descuento":"")+" · "+eur(Math.round(c.i*100)/100)+" cobrados")).style.textAlign="left"});
+// cuentas de atletas
+box.appendChild(E("div","sh","Cuentas de atletas"));
+var cu=cuentas||{};
+box.appendChild(E("p","note","Cuentas: "+(cu.total||0)+" · con el correo verificado: "+(cu.verificadas||0)+" · reciben avisos de campeonatos: "+(cu.avisos||0))).style.textAlign="left";
+var pcat=Object.assign({},cu.porCategoria||{});if(cu.sinCategoria)pcat["Sin categoría"]=cu.sinCategoria;
+bars("Cuentas por categoría",top(pcat,12))}
 function recPend(c){var ya={},p={};reservas.forEach(function(r){if(r.campId===c.id&&r.tipo==="reserva")ya[String(r.email||"").trim().toLowerCase()]=1});
 reservas.forEach(function(r){if(r.campId===c.id&&r.tipo==="prereserva"&&r.recordadoAbre!==c.abre){var e=String(r.email||"").trim().toLowerCase();if(e&&!ya[e])p[e]=1}});return Object.keys(p).length}
 function recSet(b,c){var n=Date.now(),ini=c.abre-3600000,p=recPend(c);
@@ -646,7 +752,7 @@ $("lb").onclick=go;$("lp").onkeydown=function(e){if(e.key==="Enter")go()};return
 var fh="";
 for(var i=0;i<3;i++){fh+='<p class="note" style="text-align:left;margin:6px 0 4px">Fase '+(i+1)+'</p><div class="fr">';
 K.forEach(function(k){fh+='<input type="text" inputmode="decimal" id="f'+i+k[0]+'" placeholder="'+k[1]+'" aria-label="Fase '+(i+1)+' '+k[1]+'">'});fh+="</div>"}
-box.innerHTML='<button type="button" class="btn ghost" id="lo" style="margin:0 0 14px">Cerrar sesión</button><h3 style="margin:0 0 6px">Campeonatos</h3><div id="clist"></div><p class="note" id="dmsg" role="status"></p><h4 id="ctitle" style="margin:20px 0 0">Nuevo campeonato</h4>'
+box.innerHTML='<button type="button" class="btn ghost" id="lo" style="margin:0 0 14px">Cerrar sesión</button><h3 style="margin:0 0 6px">Estadísticas</h3><div class="fbar"><select id="st-c" aria-label="Campeonato"></select><select id="st-p" aria-label="Periodo"><option value="all">Todo el tiempo</option><option value="30">Últimos 30 días</option><option value="7">Últimos 7 días</option></select></div><div id="stats"></div><h3 style="margin:26px 0 6px">Campeonatos</h3><div id="clist"></div><p class="note" id="dmsg" role="status"></p><h4 id="ctitle" style="margin:20px 0 0">Nuevo campeonato</h4>'
 +'<label class="f" for="cn">Nombre</label><input type="text" id="cn">'
 +'<label class="f" for="cd">Fecha y lugar</label><input type="text" id="cd" placeholder="24 de octubre · Madrid">'
 +'<label class="f" for="cp">Pruebas (una por línea)</label><textarea id="cp" rows="4"></textarea><div id="qp" class="prs" style="margin-top:8px"></div><label class="f">Categorías (para los avisos por correo)</label><div id="ccats" class="prs"></div><label class="check"><input type="checkbox" id="cav" checked><span>Avisar por correo a los atletas de esas categorías al guardar (prereserva y apertura de reservas).</span></label><label class="f" for="cs">Estado</label><select id="cs"><option value="open">Reservas abiertas</option><option value="soon">Abren pronto</option><option value="done">Celebrado (fotos disponibles)</option><option value="closed">Cerrado / agotado</option></select><div id="abw" style="display:none"><label class="f" for="ab">Abre el (fecha y hora)</label><input type="datetime-local" id="ab"><p class="note" style="text-align:left">Quien haga la prereserva podrá entrar 1 hora antes. A la hora indicada las reservas se abren solas.</p></div>'
@@ -654,8 +760,9 @@ box.innerHTML='<button type="button" class="btn ghost" id="lo" style="margin:0 0
 +'<label class="f">Precios y plazas que quedan, por fase (deja vacío lo que no uses)</label>'+fh
 +'<button type="button" class="btn" id="csave">Guardar campeonato</button><button type="button" class="btn ghost" id="cnew">Nuevo / limpiar</button><p class="note" id="cmsg"></p>'
 +'<h3 style="margin:26px 0 6px">Reservas</h3><div class="fbar"><select id="rfc" aria-label="Campeonato"></select><select id="rfp" aria-label="Prueba"></select><select id="rfe" aria-label="Estado"><option value="">Todos los estados</option><option value="pendiente">Pendiente de pago</option><option value="pagada">Pagada</option><option value="prereserva">Prereserva</option></select></div><p class="note" id="rcount" style="text-align:left"></p><div id="rlist"></div><button type="button" class="btn ghost" id="rcsv">Exportar reservas (CSV)</button>'
++'<h3 style="margin:26px 0 6px">Códigos de descuento</h3><p class="note" style="text-align:left;margin:0 0 10px">Crea un código para cada club y dáselo a sus socios: lo escriben al reservar y se les rebaja el precio. El descuento se aplica antes de los gastos de gestión. Un mismo código sirve para muchas reservas.</p><div id="cd-list"></div><h4 id="cd-title" style="margin:20px 0 0">Nuevo código</h4><label class="f" for="cd-code">Código</label><div style="display:flex;gap:8px"><input type="text" id="cd-code" placeholder="Ej. CLUBALBACETE" autocapitalize="characters" spellcheck="false"><button type="button" class="btn ghost" id="cd-gen" style="width:auto;margin:0;padding:0 16px">Generar</button></div><label class="f" for="cd-club">Club o descripción</label><input type="text" id="cd-club" placeholder="Club Atletismo Albacete"><label class="f">Descuento</label><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><select id="cd-tipo" aria-label="Tipo de descuento"><option value="pct">Porcentaje (%)</option><option value="eur">Importe fijo (€)</option></select><input type="text" inputmode="decimal" id="cd-valor" placeholder="Ej. 10" aria-label="Valor del descuento"></div><label class="f">Válido en</label><div id="cd-camps" class="prs"></div><p class="note" style="text-align:left;margin:4px 0 0">Si no marcas ninguno, vale en todos los campeonatos.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label class="f" for="cd-hasta">Caduca el (opcional)</label><input type="date" id="cd-hasta"></div><div><label class="f" for="cd-max">Usos máximos (opcional)</label><input type="text" inputmode="numeric" id="cd-max" placeholder="Vacío = sin límite"></div></div><label class="check"><input type="checkbox" id="cd-activo" checked><span>Código activo</span></label><button type="button" class="btn" id="cd-save">Guardar código</button><button type="button" class="btn ghost" id="cd-new">Nuevo / limpiar</button><p class="note" id="cd-msg" role="status"></p>'
 +'<h3 style="margin:26px 0 0">Ajustes</h3><label class="f" for="ae">Email de contacto</label><input type="email" id="ae"><label class="f" for="ai">Instagram (sin @)</label><input type="text" id="ai"><label class="f" for="ap">Instrucciones de pago (Bizum, transferencia...)</label><textarea id="ap" rows="3"></textarea><label class="check"><input type="checkbox" id="ag-on"><span>Cobrar gastos de gestión de la reserva. Se aplican a TODAS las reservas, pague como pague el cliente (tarjeta, Bizum o transferencia), y se muestran desglosados en el total antes de pagar.</span></label><div class="fr" style="grid-template-columns:1fr 1fr"><input type="text" inputmode="decimal" id="ag-pct" placeholder="% sobre el precio (ej. 1,5)" aria-label="Porcentaje"><input type="text" inputmode="decimal" id="ag-fijo" placeholder="Importe fijo en € (ej. 0,25)" aria-label="Importe fijo"></div><p class="note" id="ag-ej" style="text-align:left"></p><h3 style="margin:26px 0 0">Categorías por año de nacimiento</h3><p class="note" style="text-align:left;margin:4px 0 10px">Cada atleta recibe su categoría automáticamente con la fecha de nacimiento que escribe al crear su cuenta. Si cambias los años aquí, la categoría de todos los atletas se actualiza sola. Deja «desde» o «hasta» vacío para no poner límite. Si dos categorías coinciden en un año, gana la primera de la lista.</p><div id="catrows"></div><button type="button" class="btn ghost" id="cat-add" style="margin-top:8px">+ Añadir categoría</button><button type="button" class="btn" id="asv">Guardar ajustes</button><p class="note" id="am"></p>';
-$("cnew").onclick=clearForm;
+$("cnew").onclick=clearForm;wireCodes();$("st-c").onchange=drawStats;$("st-p").onchange=drawStats;drawStats();
 $("cs").onchange=togAb;
 $("lo").onclick=async function(){await fetch("/api/login",{method:"DELETE",credentials:"same-origin"});location.href="/"};
 $("rfc").onchange=function(){$("rfp").value="";drawRes()};$("rfp").onchange=drawRes;$("rfe").onchange=drawRes;
@@ -668,8 +775,8 @@ $("asv").onclick=async function(){
 try{await db.collection("ajustes").doc("web").set({email:$("ae").value.trim(),ig:$("ai").value.trim().replace(/^@/,""),pago:$("ap").value.trim(),gestion:{on:$("ag-on").checked,pct:$("ag-pct").value.trim(),fijo:$("ag-fijo").value.trim()},categorias:catEd.map(function(c){return{id:c.id,nombre:c.nombre,desde:c.desde,hasta:c.hasta}})});$("am").textContent="Guardado. Las categorías de los atletas ya se han actualizado."}
 catch(e){$("am").textContent=(e&&e.message&&e.message!=="Error 500"?e.message:"No se pudo guardar.")}};
 $("rcsv").onclick=async function(){
-var rows=[["codigo","campeonato","nombre","sexo","email","telefono","instagram","pack","pruebas","precio","gastos_gestion","total","estado"]];
-filtered().forEach(function(r){rows.push([r.code,r.camp,r.nombre,r.sexo,r.email,r.tel,r.ig,r.pack,(r.pruebas||[]).join(" / "),r.precio,r.gestion||0,r.total!=null?r.total:r.precio,r.estado])});
+var rows=[["codigo","campeonato","nombre","sexo","email","telefono","instagram","pack","pruebas","precio_lista","descuento","codigo_descuento","precio","gastos_gestion","total","estado"]];
+filtered().forEach(function(r){rows.push([r.code,r.camp,r.nombre,r.sexo,r.email,r.tel,r.ig,r.pack,(r.pruebas||[]).join(" / "),r.precioLista!=null?r.precioLista:r.precio,r.descuento||0,r.codigo||"",r.precio,r.gestion||0,r.total!=null?r.total:r.precio,r.estado])});
 var csv=rows.map(function(x){return x.map(function(v){return '"'+String(v==null?"":v).replace(/"/g,'""')+'"'}).join(",")}).join("\n");
 try{if(dl)await dl.save({filename:"reservas.csv",data:"\ufeff"+csv})}catch(e){}};
 $("ae").value=aj.email||"";$("ai").value=aj.ig||"";$("ap").value=aj.pago||"";loadGest();loadCats();["ag-on","ag-pct","ag-fijo"].forEach(function(i){$(i).oninput=$(i).onchange=gEj});
@@ -692,6 +799,20 @@ loadMe();
 setInterval(function(){var g=applyEff();if(g!==lastSig){lastSig=g;pick();drawAll()}document.querySelectorAll("[data-cd]").forEach(function(e){e.textContent=cdTxt(+e.dataset.cd)});if(admin)updRec()},1000);
 gf.onchange=drawGrid;
 $("packs").addEventListener("change",calcTot);
+$("cdb").onclick=async function(){
+var code=$("cd").value.trim(),m=$("cdm");
+if(!code){applied=null;m.textContent="";calcTot();return}
+if(!selC){m.style.color="var(--bad)";m.textContent="Elige primero un campeonato.";return}
+$("cdb").disabled=true;m.style.color="var(--muted)";m.textContent="Comprobando…";
+try{var r=await fetch("/api/reservar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"codigo",campId:selC.id,codigo:code})});
+var d=await r.json().catch(function(){return{}});
+if(!r.ok)throw new Error(d.error||"No se pudo comprobar el código.");
+applied={codigo:d.codigo,club:d.club,tipo:d.tipo,valor:d.valor,campId:selC.id};
+m.style.color="var(--text)";m.textContent="Código "+d.codigo+" aplicado: −"+(d.tipo==="pct"?String(d.valor).replace(".",",")+" %":eur(d.valor))+(d.club?" ("+d.club+")":"")+"."}
+catch(e){applied=null;m.style.color="var(--bad)";m.textContent=e.message}
+$("cdb").disabled=false;calcTot()};
+$("cd").oninput=function(){if(applied){applied=null;$("cdm").textContent="";calcTot()}};
+$("cd").onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();$("cdb").click()}};
 $("pr").addEventListener("change",function(e){
 var t=e.target;
 if(t.dataset.c){if(t.checked)document.querySelectorAll("#pr input:not([data-c])").forEach(function(x){x.checked=false})}
@@ -714,7 +835,7 @@ if(!$("c").checked)return bad("Debes aceptar los términos y la política de pri
 err.style.display="none";btn.disabled=true;btn.textContent="Enviando…";
 var redir=false;
 try{
-var resp=await fetch("/api/reservar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({campId:selC.id,nombre:n,sexo:s,email:e,tel:$("t").value.trim(),ig:$("i").value.trim(),pruebas:ch,key:key})});
+var resp=await fetch("/api/reservar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({campId:selC.id,nombre:n,sexo:s,email:e,tel:$("t").value.trim(),ig:$("i").value.trim(),pruebas:ch,key:key,codigo:$("cd").value.trim()})});
 var d=await resp.json().catch(function(){return{}});
 if(!resp.ok){bad(d.error||"No se pudo enviar la reserva.");if(window.mgvReload)window.mgvReload();return}
 if(d.pagoUrl&&!pre){redir=true;btn.textContent="Abriendo el pago seguro…";location.href=d.pagoUrl;return}
@@ -737,15 +858,17 @@ renderAdmin();drawAll();
 if(!db){msg("Los campeonatos no están disponibles en esta sesión.");return}
 cc=db.collection("campeonatos");cf=db.collection("fotos");
 cc.orderBy("ts","desc").onSnapshot(function(s){
-champs=s.docs.map(function(x){var o=Object.assign({},x.data()||{});o.id=x.id;return o});if(wantCamp&&champs.some(function(c){return c.id===wantCamp&&c.s==="soon"}))markPre(wantCamp);lastSig=applyEff();pick();fillFilter();drawAll();refreshAdmin()},
+champs=s.docs.map(function(x){var o=Object.assign({},x.data()||{});o.id=x.id;return o});if(wantCamp&&champs.some(function(c){return c.id===wantCamp&&c.s==="soon"}))markPre(wantCamp);lastSig=applyEff();pick();fillFilter();drawAll();refreshAdmin();drawStats();cdCamps();drawCodes()},
 function(){msg("No se pudieron cargar los campeonatos.")});
 cf.orderBy("ts","desc").onSnapshot(function(s){
 photos=s.docs.map(function(x){var o=Object.assign({},x.data()||{});o.id=x.id;return o});drawGrid();drawTrack();refreshAdmin()},
 function(){msg("No se pudo cargar la galería.")});
 db.collection("ajustes").onSnapshot(function(s){aj={};s.docs.forEach(function(x){if(x.id==="web")aj=x.data()||{}});drawFooter();drawTrack();
 if(admin&&$("ae")){$("ae").value=aj.email||"";$("ai").value=aj.ig||"";$("ap").value=aj.pago||"";loadGest();loadCats()}},function(){});
+if(admin){db.collection("codigos").onSnapshot(function(s){codigos=s.docs.map(function(x){var o=Object.assign({},x.data()||{});o.id=x.id;return o});drawCodes();drawStats()},function(){});
+db.collection("estadisticas").onSnapshot(function(s){cuentas={};s.docs.forEach(function(x){cuentas=x.data()||{}});drawStats()},function(){})}
 if(admin)db.collection("reservas").orderBy("ts","desc").onSnapshot(function(s){
-reservas=s.docs.map(function(x){var o=Object.assign({},x.data()||{});o.id=x.id;return o});drawRes();drawGrid();refreshAdmin()},function(){})
+reservas=s.docs.map(function(x){var o=Object.assign({},x.data()||{});o.id=x.id;return o});drawRes();drawGrid();refreshAdmin();drawStats();drawCodes()},function(){})
 })()})();
 
 </script>
