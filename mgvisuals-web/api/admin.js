@@ -10,7 +10,7 @@ const num = (v) => (v === "" || v == null || isNaN(Number(v)) ? "" : Number(v));
 function cleanCamp(d, catIds) {
   const fases = (Array.isArray(d.fases) ? d.fases : []).slice(0, 3).map((f) => ({ p1: num(f.p1), p2: num(f.p2), p3: num(f.p3), pc: num(f.pc), q1: num(f.q1), qc: num(f.qc) }));
   const s = ["open", "soon", "done", "closed"].includes(d.s) ? d.s : "open";
-  return { n: clip(d.n, 120), d: clip(d.d, 120), s, fase: Math.max(0, Math.min(Number(d.fase) || 0, Math.max(fases.length - 1, 0))), fases,
+  return { n: clip(d.n, 120), d: clip(d.d, 120), fecha: /^\d{4}-\d{2}-\d{2}$/.test(d.fecha || "") ? d.fecha : "", s, fase: Math.max(0, Math.min(Number(d.fase) || 0, Math.max(fases.length - 1, 0))), fases,
     pruebas: (Array.isArray(d.pruebas) ? d.pruebas : []).slice(0, 60).map((x) => clip(x, 60)).filter(Boolean),
     cats: [...new Set((Array.isArray(d.cats) ? d.cats : []).filter((x) => catIds.includes(x)))],
     abre: s === "soon" && Number(d.abre) > 0 ? Number(d.abre) : 0, ts: Number(d.ts) || Date.now() };

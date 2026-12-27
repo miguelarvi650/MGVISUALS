@@ -479,6 +479,14 @@ if(c.s!=="soon"||!c.abre)return c.s;
 if(n>=c.abre)return "open";
 if(n>=c.abre-3600000&&hasPre(c.id))return "open";
 return "soon"}
+var MESES={enero:1,febrero:2,marzo:3,abril:4,mayo:5,junio:6,julio:7,agosto:8,septiembre:9,setiembre:9,octubre:10,noviembre:11,diciembre:12};
+function campFecha(c){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(c.fecha||"");if(m)return new Date(+m[1],+m[2]-1,+m[3]).getTime();
+m=/(\d{1,2})\s*(?:de\s+)?(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)(?:\s*(?:de\s+|,\s*)?(\d{4}))?/i.exec(c.d||"");
+if(!m)return null;var hoy=new Date(),y=m[3]?+m[3]:hoy.getFullYear(),t=new Date(y,MESES[m[2].toLowerCase()]-1,+m[1]).getTime();
+if(!m[3]&&t<hoy.getTime()-180*864e5)t=new Date(y+1,MESES[m[2].toLowerCase()]-1,+m[1]).getTime();return t}
+function campCmp(a,b){var h=new Date();h.setHours(0,0,0,0);h=h.getTime();var x=campFecha(a),y=campFecha(b);
+function g(t){return t===null?1:(t>=h?0:2)}var gx=g(x),gy=g(y);if(gx!==gy)return gx-gy;
+if(gx===0)return x-y;if(gx===2)return y-x;return (b.ts||0)-(a.ts||0)}
 function applyEff(){var g="";champs.forEach(function(c){c.es=stOf(c);c.early=c.s==="soon"&&!!c.abre&&c.es==="open"&&Date.now()<c.abre;g+=c.es});return g}
 var ME=null;
 function catList(){return Array.isArray(aj.categorias)?aj.categorias:[]}
@@ -614,11 +622,11 @@ var v=gf.value;gf.textContent="";
 var o=E("option","","Todos");o.value="";gf.appendChild(o);
 champs.forEach(function(c){var p=E("option","",c.n);p.value=c.n;gf.appendChild(p)});gf.value=v}
 function clearForm(){
-ed=null;$("ctitle").textContent="Nuevo campeonato";$("cn").value="";$("cp").value="";$("cd").value="";$("cs").value="open";$("cfa").value="0";$("ab").value="";togAb();document.querySelectorAll("#ccats input").forEach(function(x){x.checked=false});$("cav").checked=true;
+ed=null;$("ctitle").textContent="Nuevo campeonato";$("cn").value="";$("cp").value="";$("cd").value="";$("cfe").value="";$("cs").value="open";$("cfa").value="0";$("ab").value="";togAb();document.querySelectorAll("#ccats input").forEach(function(x){x.checked=false});$("cav").checked=true;
 for(var i=0;i<3;i++)K.forEach(function(k){$("f"+i+k[0]).value=""})}
 function edit(c){renderCatChecks();
 clearForm();ed=c;$("ctitle").textContent="Editando: "+c.n;
-$("cn").value=c.n||"";$("cp").value=(c.pruebas||[]).join("\n");$("cd").value=c.d||"";$("cs").value=c.s||"open";$("cfa").value=String(c.fase||0);$("ab").value=c.abre?toLocal(c.abre):"";togAb();document.querySelectorAll("#ccats input").forEach(function(x){x.checked=(c.cats||[]).indexOf(x.value)>=0});$("cav").checked=false;
+$("cn").value=c.n||"";$("cp").value=(c.pruebas||[]).join("\n");$("cd").value=c.d||"";$("cfe").value=c.fecha||"";$("cs").value=c.s||"open";$("cfa").value=String(c.fase||0);$("ab").value=c.abre?toLocal(c.abre):"";togAb();document.querySelectorAll("#ccats input").forEach(function(x){x.checked=(c.cats||[]).indexOf(x.value)>=0});$("cav").checked=false;
 (c.fases||[]).forEach(function(f,i){K.forEach(function(k){$("f"+i+k[0]).value=f[k[0]]===""||f[k[0]]==null?"":f[k[0]]})});
 $("ctitle").scrollIntoView({behavior:"smooth"})}
 var bqOpen={},codigos=[],cuentas={},cdEd=null,cdSure=null;
@@ -767,7 +775,7 @@ for(var i=0;i<3;i++){fh+='<p class="note" style="text-align:left;margin:6px 0 4p
 K.forEach(function(k){fh+='<input type="text" inputmode="decimal" id="f'+i+k[0]+'" placeholder="'+k[1]+'" aria-label="Fase '+(i+1)+' '+k[1]+'">'});fh+="</div>"}
 box.innerHTML='<button type="button" class="btn ghost" id="lo" style="margin:0 0 14px">Cerrar sesión</button><div class="atabs" role="tablist"><button type="button" role="tab" data-k="estadisticas">Estadísticas</button><button type="button" role="tab" data-k="campeonatos">Campeonatos</button><button type="button" role="tab" data-k="codigos">Códigos</button><button type="button" role="tab" data-k="ajustes">Ajustes</button></div><div data-ap="estadisticas"><h3 style="margin:0 0 6px">Estadísticas</h3><div class="fbar"><select id="st-c" aria-label="Campeonato"></select><select id="st-p" aria-label="Periodo"><option value="all">Todo el tiempo</option><option value="30">Últimos 30 días</option><option value="7">Últimos 7 días</option></select></div><div id="stats"></div></div><div data-ap="campeonatos" hidden><h3 style="margin:0 0 6px">Campeonatos</h3><div id="clist"></div><p class="note" id="dmsg" role="status"></p><h4 id="ctitle" style="margin:20px 0 0">Nuevo campeonato</h4>'
 +'<label class="f" for="cn">Nombre</label><input type="text" id="cn">'
-+'<label class="f" for="cd">Fecha y lugar</label><input type="text" id="cd" placeholder="24 de octubre · Madrid">'
++'<label class="f" for="cd">Fecha y lugar</label><input type="text" id="cd" placeholder="24 de octubre · Madrid"><label class="f" for="cfe">Fecha del campeonato (para ordenarlos: el más próximo sale primero)</label><input type="date" id="cfe">'
 +'<label class="f" for="cp">Pruebas (una por línea)</label><textarea id="cp" rows="4"></textarea><div id="qp" class="prs" style="margin-top:8px"></div><label class="f">Categorías (para los avisos por correo)</label><div id="ccats" class="prs"></div><label class="check"><input type="checkbox" id="cav" checked><span>Avisar por correo a los atletas de esas categorías al guardar (prereserva y apertura de reservas).</span></label><label class="f" for="cs">Estado</label><select id="cs"><option value="open">Reservas abiertas</option><option value="soon">Abren pronto</option><option value="done">Celebrado (fotos disponibles)</option><option value="closed">Cerrado / agotado</option></select><div id="abw" style="display:none"><label class="f" for="ab">Abre el (fecha y hora)</label><input type="datetime-local" id="ab"><p class="note" style="text-align:left">Quien haga la prereserva podrá entrar 1 hora antes. A la hora indicada las reservas se abren solas.</p></div>'
 +'<label class="f" for="cfa">Fase actual</label><select id="cfa"><option value="0">Fase 1</option><option value="1">Fase 2</option><option value="2">Fase 3</option></select>'
 +'<label class="f">Precios y plazas que quedan, por fase (deja vacío lo que no uses)</label>'+fh
@@ -802,7 +810,7 @@ K.forEach(function(k){var v=$("f"+i+k[0]).value.trim().replace(",",".");
 if(v===""){f[k[0]]=""}else if(isNaN(Number(v))){bad=true}else{f[k[0]]=Number(v);any=true}});
 if(any)fases.push(f)}
 if(bad){m.textContent="Los precios y plazas deben ser números.";return}
-var data={n:n,cats:Array.prototype.map.call(document.querySelectorAll("#ccats input:checked"),function(x){return x.value}),avisar:$("cav").checked,abre:($("cs").value==="soon"&&$("ab").value)?new Date($("ab").value).getTime():0,pruebas:$("cp").value.split("\n").map(function(x){return x.trim()}).filter(Boolean),d:$("cd").value.trim(),s:$("cs").value,fase:Math.min(Number($("cfa").value),Math.max(fases.length-1,0)),fases:fases,ts:ed&&ed.ts||Date.now()};
+var data={n:n,fecha:$("cfe").value,cats:Array.prototype.map.call(document.querySelectorAll("#ccats input:checked"),function(x){return x.value}),avisar:$("cav").checked,abre:($("cs").value==="soon"&&$("ab").value)?new Date($("ab").value).getTime():0,pruebas:$("cp").value.split("\n").map(function(x){return x.trim()}).filter(Boolean),d:$("cd").value.trim(),s:$("cs").value,fase:Math.min(Number($("cfa").value),Math.max(fases.length-1,0)),fases:fases,ts:ed&&ed.ts||Date.now()};
 try{var rr=await (ed?cc.doc(ed.id):cc.doc()).set(data);clearForm();m.textContent="Guardado."+(rr&&rr.avisoError?" Pero no se pudo enviar el aviso por correo.":(rr&&rr.avisados!=null?" Aviso enviado a "+rr.avisados+" atleta(s).":""))}
 catch(e){m.textContent="No se pudo guardar."}};
 }
@@ -871,7 +879,7 @@ renderAdmin();drawAll();
 if(!db){msg("Los campeonatos no están disponibles en esta sesión.");return}
 cc=db.collection("campeonatos");cf=db.collection("fotos");
 cc.orderBy("ts","desc").onSnapshot(function(s){
-champs=s.docs.map(function(x){var o=Object.assign({},x.data()||{});o.id=x.id;return o});if(wantCamp&&champs.some(function(c){return c.id===wantCamp&&c.s==="soon"}))markPre(wantCamp);lastSig=applyEff();pick();fillFilter();drawAll();refreshAdmin();drawStats();cdCamps();drawCodes()},
+champs=s.docs.map(function(x){var o=Object.assign({},x.data()||{});o.id=x.id;return o});if(wantCamp&&champs.some(function(c){return c.id===wantCamp&&c.s==="soon"}))markPre(wantCamp);champs.sort(campCmp);lastSig=applyEff();pick();fillFilter();drawAll();refreshAdmin();drawStats();cdCamps();drawCodes()},
 function(){msg("No se pudieron cargar los campeonatos.")});
 cf.orderBy("ts","desc").onSnapshot(function(s){
 photos=s.docs.map(function(x){var o=Object.assign({},x.data()||{});o.id=x.id;return o});drawGrid();drawTrack();refreshAdmin()},

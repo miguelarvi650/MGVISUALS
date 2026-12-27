@@ -283,3 +283,7 @@ En el panel de creador → **Campeonatos**, debajo de cada campeonato aparecen s
 - En la web la prueba aparece desactivada con "· Completa".
 - **Combinadas** sigue disponible aunque haya pruebas completas. También tiene su propio botón para marcarlo completo.
 - Se comprueba también en el servidor (`api/reservar.js`), así que no se puede saltar. Editar el campeonato no borra los bloqueos.
+
+## Orden de los campeonatos
+
+Se ordenan por fecha: primero el más próximo, luego los que no tienen fecha y al final los ya pasados. La fecha se pone en el campo **Fecha del campeonato** del formulario; si está vacío, se intenta leer del texto "Fecha y lugar" (por ejemplo "24 de octubre").
