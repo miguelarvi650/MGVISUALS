@@ -23,7 +23,7 @@
   }
   window.mgvReload = load;
   var MAP = {
-    "campeonatos:set": ["camp:set"], "campeonatos:delete": ["camp:delete"],
+    "campeonatos:set": ["camp:set"], "campeonatos:delete": ["camp:delete"], "campeonatos:update": ["camp:bloquear"],
     "fotos:set": ["foto:set"], "fotos:delete": ["foto:delete"],
     "ajustes:set": ["ajustes:set"],
     "reservas:update": ["reserva:update"], "reservas:delete": ["reserva:delete"],

@@ -275,3 +275,11 @@ api/galeria.js      Fotos: subida a R2, procesado con IA, búsqueda por selfie/d
 lib/                Base de datos, sesiones, usuarios, correos, R2, Rekognition, lectura de dorsales
 public/fotos.js     Subida del creador y buscador "mis fotos" del cliente (con ZIP)
 ```
+
+## Marcar una prueba como completa
+
+En el panel de creador → **Campeonatos**, debajo de cada campeonato aparecen sus pruebas como botones. Pulsa una para marcarla **COMPLETA** (nadie podrá reservarla más; el resto de pruebas siguen abiertas). Vuelve a pulsar para reabrirla. No hay límites que configurar.
+
+- En la web la prueba aparece desactivada con "· Completa".
+- **Combinadas** sigue disponible aunque haya pruebas completas. También tiene su propio botón para marcarlo completo.
+- Se comprueba también en el servidor (`api/reservar.js`), así que no se puede saltar. Editar el campeonato no borra los bloqueos.

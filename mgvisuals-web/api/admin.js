@@ -37,6 +37,7 @@ module.exports = async (req, res) => {
         if (!c.n) return bad("Pon un nombre al campeonato.");
         const prev = await db.get("camps", id);
         if (prev && prev.avisado) c.avisado = prev.avisado;
+        if (prev && Array.isArray(prev.bloqueadas)) { const bq = prev.bloqueadas.filter((x) => x === "Combinadas" || c.pruebas.includes(x)); if (bq.length) c.bloqueadas = bq; }
         if (prev && prev.faceOn) { c.faceOn = true; c.faceTs = prev.faceTs; }
         if (prev && prev.fotoPassEnc) { c.fotoPassEnc = prev.fotoPassEnc; c.fotoTs = prev.fotoTs; }
         if (prev && prev.envios) c.envios = prev.envios;
@@ -52,6 +53,25 @@ module.exports = async (req, res) => {
         }
         await db.put("camps", id, c);
         return res.status(200).json({ ok: true, avisados, avisoError });
+      }
+      case "camp:bloquear": {
+        // Marca una prueba como completa (o la reabre). Usa el mismo candado que las reservas para no pisar el stock.
+        if (!IDRE.test(id)) return bad("Identificador no válido");
+        const d = b.data || {}, prueba = clip(d.prueba, 60);
+        const lock = "lock:" + id; let got = null;
+        for (let i = 0; i < 20 && !got; i++) { got = await db.redis.set(lock, "1", { nx: true, ex: 10 }); if (!got) await new Promise((r) => setTimeout(r, 150)); }
+        if (!got) return res.status(503).json({ error: "Hay reservas en curso, inténtalo de nuevo en unos segundos." });
+        try {
+          const c = await db.get("camps", id);
+          if (!c) return bad("Campeonato no encontrado");
+          if (prueba !== "Combinadas" && !(c.pruebas || []).includes(prueba)) return bad("Esa prueba no existe en este campeonato.");
+          const set = new Set(c.bloqueadas || []);
+          if (d.bloqueada) set.add(prueba); else set.delete(prueba);
+          c.bloqueadas = [...set].filter((x) => x === "Combinadas" || c.pruebas.includes(x));
+          if (!c.bloqueadas.length) delete c.bloqueadas;
+          await db.put("camps", id, c);
+          return res.status(200).json({ ok: true, bloqueadas: c.bloqueadas || [] });
+        } finally { await db.redis.del(lock); }
       }
       case "camp:delete":
         if (!IDRE.test(id)) return bad("Identificador no válido");

@@ -54,6 +54,10 @@ module.exports = async (req, res) => {
       if (!pre && estado !== "open") fail(409, "Este campeonato no admite reservas ahora.");
       const list = c.pruebas || [];
       const sel = [...new Set((Array.isArray(b.pruebas) ? b.pruebas : []).map((x) => clip(x, 60)).filter((x) => list.includes(x)))];
+      const blq = Array.isArray(c.bloqueadas) ? c.bloqueadas : [];
+      const lleno = sel.filter((x) => blq.includes(x));
+      if (lleno.length) fail(409, lleno.length === 1 ? "La prueba «" + lleno[0] + "» ya está completa. Quítala de tu selección para continuar." : "Estas pruebas ya están completas: " + lleno.join(", ") + ".");
+      if (b.key === "pc" && blq.includes("Combinadas") && !pre) fail(409, "El pack Combinadas ya está completo.");
       let pack = "Prereserva", precio = null, ch = sel, gestion = 0, total = null, precioLista = null, descuento = 0, codigo = "", club = "";
       if (pre) {
         if (list.length && !sel.length) fail(400, "Elige al menos una prueba.");

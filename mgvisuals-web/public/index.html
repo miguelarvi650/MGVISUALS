@@ -423,8 +423,8 @@ if(soon&&!list.length){w.style.display="none";pk.style.display=pl.style.display=
 if(!list.length||(!f&&!soon)){w.style.display="none";pk.style.display=pl.style.display="";return}
 pk.style.display=pl.style.display="none";w.style.display="block";
 $("prn").textContent=soon?"(las que te interesan)":"(máx. "+maxP()+")";
-list.forEach(function(p){var l=E("label"),i=E("input");i.type="checkbox";i.value=p;i.checked=keepP.indexOf(p)>=0;l.appendChild(i);l.appendChild(document.createTextNode(p));pr.appendChild(l)});
-if(!soon&&f.pc!==""&&f.pc!=null){var l=E("label"),i=E("input");i.type="checkbox";i.value="Combinadas";i.dataset.c="1";i.checked=keepP.indexOf("Combinadas")>=0;l.appendChild(i);l.appendChild(document.createTextNode("Combinadas ("+f.pc+"€)"));pr.appendChild(l)}
+var bq=selC.bloqueadas||[];list.forEach(function(p){var l=E("label"),i=E("input"),lleno=bq.indexOf(p)>=0;i.type="checkbox";i.value=p;i.checked=!lleno&&keepP.indexOf(p)>=0;i.disabled=lleno;l.appendChild(i);l.appendChild(document.createTextNode(lleno?p+" · Completa":p));if(lleno){l.style.opacity=".55";l.style.cursor="not-allowed";l.title="Esta prueba ya está completa"}pr.appendChild(l)});if(!soon&&list.every(function(p){return bq.indexOf(p)>=0}))$("prn").textContent="(todas las pruebas están completas)";
+if(!soon&&bq.indexOf("Combinadas")<0&&f.pc!==""&&f.pc!=null){var l=E("label"),i=E("input");i.type="checkbox";i.value="Combinadas";i.dataset.c="1";i.checked=keepP.indexOf("Combinadas")>=0;l.appendChild(i);l.appendChild(document.createTextNode("Combinadas ("+f.pc+"€)"));pr.appendChild(l)}
 calcTot()}
 function fillRC(){}
 function drawFooter(){
@@ -751,7 +751,10 @@ catch(er){$("dmsg").textContent="No se pudo enviar el recordatorio: "+er.message
 delete rb.dataset.busy;if(window.mgvReload)window.mgvReload();recSet(rb,c)};
 recSet(rb,c);w.appendChild(rb)}
 var gl=E("a","del dl","Galería");gl.href="/campeonato/"+c.id;gl.style.cssText="display:inline-block;margin:0 0 0 6px;text-decoration:none";
-w.appendChild(gl);w.appendChild(e);w.appendChild(x);r.appendChild(w);l.appendChild(r)});
+w.appendChild(gl);w.appendChild(e);w.appendChild(x);r.appendChild(w);l.appendChild(r);
+if((c.pruebas||[]).length){var bw=E("div","prs bloq");bw.style.cssText="margin:-2px 0 14px;padding:0 0 0 2px";bw.appendChild(E("span","note","Pulsa una prueba para marcarla como completa (no se podrá reservar). Vuelve a pulsar para reabrirla:"));bw.firstChild.style.cssText="width:100%;text-align:left;margin:0";
+(c.pruebas||[]).concat(["Combinadas"]).forEach(function(p){var on=(c.bloqueadas||[]).indexOf(p)>=0,b=E("button","del dl"+(on?" on":""),on?p+" · COMPLETA":p);b.type="button";b.dataset.p=p;b.setAttribute("aria-pressed",on?"true":"false");b.title=on?"Pulsa para reabrir esta prueba":"Pulsa para marcarla como completa";if(on)b.style.cssText="background:var(--accent);color:var(--accent-text)";
+b.onclick=async function(){b.disabled=true;try{await db.collection("campeonatos").doc(c.id).update({prueba:p,bloqueada:!on});$("dmsg").textContent=on?"Prueba «"+p+"» reabierta.":"Prueba «"+p+"» marcada como completa: ya no se puede reservar."}catch(er){b.disabled=false;$("dmsg").textContent="No se pudo cambiar: "+er.message}};bw.appendChild(b)});l.appendChild(bw)}});
 }
 function renderAdmin(){
 box.textContent="";
