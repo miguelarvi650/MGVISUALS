@@ -621,7 +621,7 @@ clearForm();ed=c;$("ctitle").textContent="Editando: "+c.n;
 $("cn").value=c.n||"";$("cp").value=(c.pruebas||[]).join("\n");$("cd").value=c.d||"";$("cs").value=c.s||"open";$("cfa").value=String(c.fase||0);$("ab").value=c.abre?toLocal(c.abre):"";togAb();document.querySelectorAll("#ccats input").forEach(function(x){x.checked=(c.cats||[]).indexOf(x.value)>=0});$("cav").checked=false;
 (c.fases||[]).forEach(function(f,i){K.forEach(function(k){$("f"+i+k[0]).value=f[k[0]]===""||f[k[0]]==null?"":f[k[0]]})});
 $("ctitle").scrollIntoView({behavior:"smooth"})}
-var codigos=[],cuentas={},cdEd=null,cdSure=null;
+var bqOpen={},codigos=[],cuentas={},cdEd=null,cdSure=null;
 function campName(id){var n=id;champs.forEach(function(c){if(c.id===id)n=c.n});return n}
 function cdUsos(code){var n=0,d=0;reservas.forEach(function(r){if(r.codigo===code&&r.tipo==="reserva"){n++;d+=Number(r.descuento)||0}});return{n:n,d:Math.round(d*100)/100}}
 function cdDesc(c){return c.tipo==="pct"?String(c.valor).replace(".",",")+" %":eur(c.valor)}
@@ -752,9 +752,9 @@ delete rb.dataset.busy;if(window.mgvReload)window.mgvReload();recSet(rb,c)};
 recSet(rb,c);w.appendChild(rb)}
 var gl=E("a","del dl","Galería");gl.href="/campeonato/"+c.id;gl.style.cssText="display:inline-block;margin:0 0 0 6px;text-decoration:none";
 w.appendChild(gl);w.appendChild(e);w.appendChild(x);r.appendChild(w);l.appendChild(r);
-if((c.pruebas||[]).length){var bw=E("div","prs bloq");bw.style.cssText="margin:-2px 0 14px;padding:0 0 0 2px";bw.appendChild(E("span","note","Pulsa una prueba para marcarla como completa (no se podrá reservar). Vuelve a pulsar para reabrirla:"));bw.firstChild.style.cssText="width:100%;text-align:left;margin:0";
+if((c.pruebas||[]).length){var nb=(c.bloqueadas||[]).length,op=bqOpen[c.id],tg=E("button","del dl",(op?"▾ ":"▸ ")+"Pruebas completas"+(nb?" ("+nb+")":""));tg.type="button";tg.style.margin="0 0 0 6px";tg.setAttribute("aria-expanded",op?"true":"false");tg.onclick=function(){bqOpen[c.id]=!bqOpen[c.id];refreshAdmin()};w.insertBefore(tg,gl);if(op){var bw=E("div","prs bloq");bw.style.cssText="margin:-2px 0 14px;padding:0 0 0 2px";bw.appendChild(E("span","note","Pulsa una prueba para marcarla como completa (no se podrá reservar). Vuelve a pulsar para reabrirla:"));bw.firstChild.style.cssText="width:100%;text-align:left;margin:0";
 (c.pruebas||[]).concat(["Combinadas"]).forEach(function(p){var on=(c.bloqueadas||[]).indexOf(p)>=0,b=E("button","del dl"+(on?" on":""),on?p+" · COMPLETA":p);b.type="button";b.dataset.p=p;b.setAttribute("aria-pressed",on?"true":"false");b.title=on?"Pulsa para reabrir esta prueba":"Pulsa para marcarla como completa";if(on)b.style.cssText="background:var(--accent);color:var(--accent-text)";
-b.onclick=async function(){b.disabled=true;try{await db.collection("campeonatos").doc(c.id).update({prueba:p,bloqueada:!on});$("dmsg").textContent=on?"Prueba «"+p+"» reabierta.":"Prueba «"+p+"» marcada como completa: ya no se puede reservar."}catch(er){b.disabled=false;$("dmsg").textContent="No se pudo cambiar: "+er.message}};bw.appendChild(b)});l.appendChild(bw)}});
+b.onclick=async function(){b.disabled=true;try{await db.collection("campeonatos").doc(c.id).update({prueba:p,bloqueada:!on});$("dmsg").textContent=on?"Prueba «"+p+"» reabierta.":"Prueba «"+p+"» marcada como completa: ya no se puede reservar."}catch(er){b.disabled=false;$("dmsg").textContent="No se pudo cambiar: "+er.message}};bw.appendChild(b)});l.appendChild(bw)}}});
 }
 function renderAdmin(){
 box.textContent="";
