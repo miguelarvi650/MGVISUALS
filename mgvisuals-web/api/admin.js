@@ -75,6 +75,22 @@ module.exports = async (req, res) => {
       }
       case "camp:delete":
         if (!IDRE.test(id)) return bad("Identificador no válido");
+        // Primero se limpia el almacenamiento (fotos y miniaturas en R2, caras en Rekognition). Si no da tiempo o algo falla,
+        // el campeonato NO se borra y se puede volver a pulsar Eliminar para continuar.
+        {
+          const storage = require("../lib/storage");
+          if (storage.enabled()) {
+            const hasta = Date.now() + 45000;
+            try { const faces = require("../lib/faces"); if (faces.enabled()) await faces.deleteCollection(id); } catch (e) { console.error(e); }
+            for (const pre of ["orig/" + id + "/", "thumb/" + id + "/"]) {
+              let r;
+              try { r = await storage.purge(pre, hasta); }
+              catch (e) { console.error(e); return res.status(502).json({ error: "No se pudo limpiar el almacenamiento de fotos (Cloudflare R2). El campeonato NO se ha eliminado; revisa las claves de R2 y vuelve a intentarlo." }); }
+              if (!r.completo) return res.status(409).json({ error: "Se han borrado parte de las fotos, pero quedan más. El campeonato NO se ha eliminado todavía: pulsa Eliminar otra vez para continuar." });
+            }
+          }
+        }
+        await db.redis.del("fx:" + id);
         await db.del("camps", id); await db.redis.del("pre:" + id);
         return res.status(200).json({ ok: true });
       case "foto:set": {

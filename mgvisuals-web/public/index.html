@@ -587,7 +587,7 @@ var h=$("hcd"),c=selC;h.textContent="";
 if(c&&c.abre&&Date.now()<c.abre&&(c.es==="soon"||c.early))h.appendChild(cdBox(c.abre,c.es==="soon"?"Abren las reservas en ":"Apertura general en "))}
 async function delChamp(c){
 var m=$("dmsg"),n=photos.filter(function(p){return p.champ===c.n});
-m.textContent="Eliminando…";
+m.textContent="Eliminando campeonato y sus fotos…";
 try{
 for(var i=0;i<n.length;i++){
 await cf.doc(n[i].id).delete();
@@ -595,7 +595,7 @@ if(assets&&n[i].assetId){try{await assets.delete(n[i].assetId)}catch(e){}}}
 await cc.doc(c.id).delete();
 if(ed&&ed.id===c.id)clearForm();
 m.textContent="Campeonato eliminado."}
-catch(e){m.textContent="No se pudo eliminar: "+((e&&(e.message||e.code))||"error desconocido")+". Abre la web con la cuenta propietaria o editora."}}
+catch(e){m.textContent="No se pudo eliminar: "+((e&&(e.message||e.code))||"error desconocido")+"}}
 function filtered(){
 var c=$("rfc").value,p=$("rfp").value,e=$("rfe").value;
 return reservas.filter(function(r){return(!c||r.camp===c)&&(!p||(r.pruebas||[]).indexOf(p)>=0)&&(!e||r.estado===e)})}
@@ -744,7 +744,7 @@ var r=E("div","row"),w=E("span"),e=E("button","del dl","Editar"),x=E("button","d
 e.type=x.type="button";e.style.margin=x.style.margin="0 0 0 6px";
 e.onclick=function(){edit(c)};
 var np=photos.filter(function(q){return q.champ===c.n}).length,pend=delPend===c.id;
-if(pend)x.textContent="Confirmar: eliminar"+(np?" con "+np+" fotos":"");
+if(pend)x.textContent="Confirmar: eliminar"+(np?" con "+np+" fotos":"")+" y su galería";
 x.onclick=function(){if(delPend!==c.id){delPend=c.id;refreshAdmin();return}delPend=null;delChamp(c)};
 r.appendChild(E("span","",c.n));
 if(pend){var k=E("button","del dl","Cancelar");k.type="button";k.style.margin="0 0 0 6px";k.onclick=function(){delPend=null;refreshAdmin()};w.appendChild(k)}
