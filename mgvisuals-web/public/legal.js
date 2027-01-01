@@ -21,7 +21,7 @@ var MGV_LEGAL = {
   // --- Condiciones que TÚ decides (revísalas: son compromisos que adquieres) ---
   iva:             "Los precios indicados incluyen IVA.",
   cancelacionDias: "7",   // hasta cuántos días antes del campeonato se puede cancelar con devolución íntegra
-  entregaDias:     "1",  // plazo aproximado (en días) para entregar las fotos tras el campeonato
+  entregaDias:     "12",  // plazo aproximado (en días) para entregar las fotos tras el campeonato
   galeriaMeses:    "3",  // meses que la galería de fotos estará disponible
 
   // --- Funciones que usas realmente (true = se explican en los textos) ---
