@@ -291,3 +291,7 @@ Se ordenan por fecha: primero el más próximo, luego los que no tienen fecha y 
 ## Eliminar un campeonato
 
 Al eliminar un campeonato se borra también todo lo suyo: las fotos y miniaturas de Cloudflare R2, las caras de AWS Rekognition y los registros de la galería. Las fotos de otros campeonatos no se tocan. Si hay tantas fotos que no da tiempo en una pasada, o R2 falla, **el campeonato no se elimina** y aparece un aviso: vuelve a pulsar **Eliminar** para continuar donde se quedó.
+
+## Fecha y lugar de un campeonato
+
+En el formulario del campeonato hay dos campos: **Lugar** (texto libre, por ejemplo «Pabellón Central, Albacete») y **Fecha del campeonato** (calendario). En la web, en las tarjetas, en la cabecera de reservas, en la galería y en los correos se muestran juntos: «14 de mayo de 2027 · Pabellón Central, Albacete». La fecha también ordena los campeonatos (el más próximo primero).

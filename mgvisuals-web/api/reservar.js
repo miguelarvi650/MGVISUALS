@@ -94,7 +94,7 @@ module.exports = async (req, res) => {
         await db.put("camps", c.id, c);
       }
       const code = (pre ? "PRE-" : "MGV-") + Date.now().toString(36).toUpperCase().slice(-6) + crypto.randomBytes(2).toString("hex").toUpperCase();
-      r = { code, tipo: pre ? "prereserva" : "reserva", abre: c.abre || 0, camp: c.n, campId: c.id, fecha: c.d || "", nombre, sexo, email,
+      r = { code, tipo: pre ? "prereserva" : "reserva", abre: c.abre || 0, camp: c.n, campId: c.id, fecha: require("../lib/campinfo").meta(c), nombre, sexo, email,
         tel: clip(b.tel, 40), ig: clip(b.ig, 60), pack, pruebas: ch, precioLista, descuento, codigo, club, precio, gestion, total: total === null ? precio : total,
         estado: pre ? "prereserva" : (total === 0 ? "pagada" : "pendiente"), ts: now };
       if (r.estado === "pagada") { r.pagadaTs = now; r.pagadoPor = "codigo"; }
