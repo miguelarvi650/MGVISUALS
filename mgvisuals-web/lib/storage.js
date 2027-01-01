@@ -1,6 +1,6 @@
 // Almacenamiento de fotos en Cloudflare R2 (compatible con S3). El bucket es PRIVADO:
 // las fotos solo se sirven con enlaces temporales firmados, generados tras comprobar permisos.
-const { S3Client, PutObjectCommand, GetObjectCommand, HeadObjectCommand, DeleteObjectCommand, ListObjectsV2Command } = require("@aws-sdk/client-s3");
+const { S3Client, PutObjectCommand, GetObjectCommand, HeadObjectCommand, DeleteObjectCommand } = require("@aws-sdk/client-s3");
 const { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
 const E = process.env;
 const enabled = () => !!(E.R2_ACCOUNT_ID && E.R2_ACCESS_KEY_ID && E.R2_SECRET_ACCESS_KEY && E.R2_BUCKET);
@@ -28,19 +28,4 @@ async function getBuffer(Key) {
 }
 const putBuffer = (Key, Body, ContentType) => client().send(new PutObjectCommand({ Bucket: B(), Key, Body, ContentType }));
 const del = (Key) => client().send(new DeleteObjectCommand({ Bucket: B(), Key })).catch(() => {});
-// Borra todos los objetos con un prefijo (p. ej. "orig/<campeonato>/"). Se detiene al llegar a "hasta" (ms) y avisa de si terminó.
-async function purge(prefix, hasta) {
-  let n = 0, fallos = 0, token;
-  do {
-    const r = await client().send(new ListObjectsV2Command({ Bucket: B(), Prefix: prefix, MaxKeys: 1000, ContinuationToken: token }));
-    const keys = (r.Contents || []).map((o) => o.Key);
-    for (let i = 0; i < keys.length; i += 25) {
-      if (Date.now() > hasta) return { n, completo: false };
-      const res = await Promise.all(keys.slice(i, i + 25).map((k) => client().send(new DeleteObjectCommand({ Bucket: B(), Key: k })).then(() => 1, () => 0)));
-      res.forEach((ok) => { if (ok) n++; else fallos++; });
-    }
-    token = r.IsTruncated ? r.NextContinuationToken : null;
-  } while (token);
-  return { n, completo: fallos === 0, fallos };
-}
-module.exports = { purge, enabled, presignPut, presignGet, head, getBuffer, putBuffer, del };
+module.exports = { enabled, presignPut, presignGet, head, getBuffer, putBuffer, del };

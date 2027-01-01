@@ -287,7 +287,3 @@ En el panel de creador → **Campeonatos**, debajo de cada campeonato aparecen s
 ## Orden de los campeonatos
 
 Se ordenan por fecha: primero el más próximo, luego los que no tienen fecha y al final los ya pasados. La fecha se pone en el campo **Fecha del campeonato** del formulario; si está vacío, se intenta leer del texto "Fecha y lugar" (por ejemplo "24 de octubre").
-
-## Eliminar un campeonato
-
-Al eliminar un campeonato se borra también todo lo suyo: las fotos y miniaturas de Cloudflare R2, las caras de AWS Rekognition y los registros de la galería. Las fotos de otros campeonatos no se tocan. Si hay tantas fotos que no da tiempo en una pasada, o R2 falla, **el campeonato no se elimina** y aparece un aviso: vuelve a pulsar **Eliminar** para continuar donde se quedó.
