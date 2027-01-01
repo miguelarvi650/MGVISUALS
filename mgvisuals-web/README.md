@@ -169,7 +169,7 @@ En la pestaña **Estadísticas** (la que se abre al entrar) hay un resumen que s
 Las cifras de dinero salen de las reservas guardadas: «cobrado» cuenta las que están en estado **pagada**. Si marcas una reserva como pagada a mano (Bizum o transferencia), entra en las estadísticas.
 
 ## Recordatorio de acceso anticipado a quien hizo prereserva
-Cuando llega la hora en la que quien hizo una **prereserva** ya puede reservar (**1 hora antes** de la apertura general), la web le manda **un correo** diciéndolo, con un **enlace directo** al formulario de reserva de ese campeonato (`https://tuweb.com/?reservar=<campeonato>#reservas`). Detalles:
+Cuando llega la hora en la que quien hizo una **prereserva** ya puede reservar (**1 día antes** de la apertura general), la web le manda **un correo** diciéndolo, con un **enlace directo** al formulario de reserva de ese campeonato (`https://tuweb.com/?reservar=<campeonato>#reservas`). Detalles:
 
 - Cada persona lo recibe **una sola vez** por apertura. Si cambias la hora de apertura del campeonato, se vuelve a avisar con la hora nueva.
 - **No** se avisa a quien ya había hecho su reserva de ese campeonato.
@@ -181,7 +181,7 @@ Cuando llega la hora en la que quien hizo una **prereserva** ya puede reservar (
 
 Entra en **Acceso creador → pestaña Campeonatos**. Cada campeonato en «Abren pronto» con hora de apertura tiene un botón de recordatorio:
 
-- **Antes de la hora:** sale desactivado y dice desde cuándo podrás usarlo (1 hora antes de la apertura): «Recordatorio: desde el 25 dic, 17:00». Se activa solo cuando llega, sin recargar la página.
+- **Antes de la hora:** sale desactivado y dice desde cuándo podrás usarlo (1 día antes de la apertura): «Recordatorio: desde el 25 dic, 17:00». Se activa solo cuando llega, sin recargar la página.
 - **Cuando llega la hora:** pone «Avisar a N prereservas» (descuenta a quien ya hizo su reserva). Púlsalo **dos veces** (la primera pide confirmación) y se envía el correo a esas personas.
 - **Después:** queda desactivado («nadie pendiente») para que no se avise dos veces. Si alguien hace una prereserva más tarde, el botón vuelve a activarse con esa persona.
 - Funciona igual en el plan gratuito de Vercel: no necesita nada más.
@@ -236,7 +236,7 @@ En **Acceso creador → Ajustes** puedes activar unos **gastos de gestión de la
 
 ## Cómo funciona cada cosa
 - **Plazas:** cada reserva descuenta una plaza de la fase actual. Cuando se agotan las plazas de todos los tipos de esa fase, pasa sola a la siguiente (el precio sube). Si solo se agota un tipo (individuales o combinadas), esa opción da "plazas agotadas" hasta que subas la fase a mano.
-- **Abren pronto:** pones la fecha y hora de apertura. Hay cuenta atrás y prereserva (sin pago). Quien prereserva puede reservar **1 hora antes**; el servidor lo comprueba por su email.
+- **Abren pronto:** pones la fecha y hora de apertura. Hay cuenta atrás y prereserva (sin pago). Quien prereserva puede reservar **1 día antes**; el servidor lo comprueba por su email.
 - **Reservas:** en el panel, filtra por campeonato, prueba o estado. **Marcar pagada** envía el correo de confirmación. Se puede exportar a CSV.
 - **Entrega de fotos:** con R2 configurado, mediante la contraseña de cada campeonato y el botón de aviso por correo (ver la sección de fotos más abajo). El enlace de Google Fotos por reserva ya no existe.
 - **Cuentas de atletas:** se crean en `/cuenta` con nombre, email, **fecha de nacimiento** y datos de contacto; la categoría se asigna sola (ver «Categorías por año de nacimiento»). Para que nadie pueda usar el correo de otra persona, el atleta recibe un correo y, al abrir el enlace, **elige su contraseña** (mínimo 8 caracteres; se guarda cifrada). Después puede:
@@ -244,7 +244,7 @@ En **Acceso creador → Ajustes** puedes activar unos **gastos de gestión de la
   - **Modificar sus datos** (si corrige la fecha de nacimiento, su categoría se recalcula), cambiar la contraseña o eliminar la cuenta.
   - Recuperar la contraseña con un enlace por correo ("He olvidado mi contraseña").
   - Reservar **sin cuenta**: no es obligatoria. Con la sesión iniciada, el formulario sale rellenado.
-- **Avisos por categoría:** al crear un campeonato en el panel, marca sus categorías y deja activada la casilla "Avisar por correo". Se envía un correo (con copia oculta) a los atletas verificados de esas categorías que tengan los avisos activados: si el campeonato está en "Abren pronto", les dice cuándo abren las reservas y que ya pueden prereservar y entrar 1 hora antes; si ya está abierto, que ya pueden reservar. En cada correo hay un enlace a su cuenta para desactivar los avisos. Al editar un campeonato, la casilla viene desmarcada para no avisar dos veces.
+- **Avisos por categoría:** al crear un campeonato en el panel, marca sus categorías y deja activada la casilla "Avisar por correo". Se envía un correo (con copia oculta) a los atletas verificados de esas categorías que tengan los avisos activados: si el campeonato está en "Abren pronto", les dice cuándo abren las reservas y que ya pueden prereservar y entrar 1 día antes; si ya está abierto, que ya pueden reservar. En cada correo hay un enlace a su cuenta para desactivar los avisos. Al editar un campeonato, la casilla viene desmarcada para no avisar dos veces.
 
 ## Importante
 - **Plan de Vercel:** el plan gratuito (Hobby) es solo para uso personal y no comercial. Si vas a cobrar por las fotos, revisa las condiciones de Vercel; probablemente necesites el plan Pro.

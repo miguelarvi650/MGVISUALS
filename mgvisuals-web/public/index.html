@@ -392,7 +392,7 @@ var v=f[rd.dataset.k];return v===""||v==null?null:Number(v)}
 function discOf(p){if(!applied)return 0;var pc=Math.round(Number(p)*100);if(!(pc>0))return 0;var d=applied.tipo==="pct"?Math.round(pc*Number(applied.valor)/100):Math.round(Number(applied.valor)*100);return Math.min(Math.max(d,0),pc)/100}
 function calcTot(){
 var t=$("ftot");if(!t)return;
-if(selC&&selC.es==="soon"){t.textContent="Prereserva sin pago: te avisaremos al abrir y podrás reservar 1 hora antes.";return}
+if(selC&&selC.es==="soon"){t.textContent="Prereserva sin pago: te avisaremos al abrir y podrás reservar 1 día antes.";return}
 var p=curPrecio();
 if(p==null){t.textContent=(selC&&(selC.pruebas||[]).length)?"Elige tus pruebas para ver el precio.":"";return}
 var d=(applied&&selC&&applied.campId===selC.id)?discOf(p):0,pn=(Math.round(p*100)-Math.round(d*100))/100,x=feeOf(pn);
@@ -448,7 +448,7 @@ await dl.save({filename:"reserva-"+r.code+".txt",data:tx})}
 function showRes(r){
 var ok=$("ok");ok.textContent="";
 ok.appendChild(E("div","",(r.tipo==="prereserva"?"Prereserva registrada":"Reserva registrada")+" · Código "+r.code));
-var d=E("div","note","Campeonato: "+r.camp+" · "+r.pack+(r.pruebas.length?" · Pruebas: "+r.pruebas.join(", "):"")+(r.descuento>0?" · Descuento (código "+r.codigo+"): −"+eur(r.descuento):"")+(r.gestion>0?" · Gastos de gestión: "+eur(r.gestion):"")+((r.gestion>0||r.descuento>0)?" · Total: "+eur(r.total):"")+(r.tipo==="prereserva"?". Sin pago ahora."+(r.abre?" Podrás reservar desde "+fmt(r.abre-3600000)+" (1 hora antes de la apertura, el "+fmt(r.abre)+"), desde este mismo dispositivo.":" Te avisaremos cuando abran las reservas."):(r.estado==="pagada"?". Estado: confirmada (no hay nada que pagar).":". Estado: pendiente de pago.")));
+var d=E("div","note","Campeonato: "+r.camp+" · "+r.pack+(r.pruebas.length?" · Pruebas: "+r.pruebas.join(", "):"")+(r.descuento>0?" · Descuento (código "+r.codigo+"): −"+eur(r.descuento):"")+(r.gestion>0?" · Gastos de gestión: "+eur(r.gestion):"")+((r.gestion>0||r.descuento>0)?" · Total: "+eur(r.total):"")+(r.tipo==="prereserva"?". Sin pago ahora."+(r.abre?" Podrás reservar desde "+fmt(r.abre-864e5)+" (1 día antes de la apertura, el "+fmt(r.abre)+"), desde este mismo dispositivo.":" Te avisaremos cuando abran las reservas."):(r.estado==="pagada"?". Estado: confirmada (no hay nada que pagar).":". Estado: pendiente de pago.")));
 d.style.color="var(--text)";ok.appendChild(d);
 if(aj.pago&&r.tipo!=="prereserva"&&r.estado!=="pagada"){var p=E("div","note","Pago: "+aj.pago);p.style.color="var(--text)";p.style.whiteSpace="pre-wrap";ok.appendChild(p)}
 if(r.pagoUrl){var pg=E("a","btn","Pagar ahora con tarjeta →");pg.href=r.pagoUrl;pg.style.cssText="margin-top:12px;display:block;text-align:center";ok.appendChild(pg)}
@@ -477,7 +477,7 @@ function togAb(){var w=$("abw");if(w)w.style.display=$("cs").value==="soon"?"blo
 function stOf(c){var n=Date.now();
 if(c.s!=="soon"||!c.abre)return c.s;
 if(n>=c.abre)return "open";
-if(n>=c.abre-3600000&&hasPre(c.id))return "open";
+if(n>=c.abre-864e5&&hasPre(c.id))return "open";
 return "soon"}
 var MESES={enero:1,febrero:2,marzo:3,abril:4,mayo:5,junio:6,julio:7,agosto:8,septiembre:9,setiembre:9,octubre:10,noviembre:11,diciembre:12};
 function campFecha(c){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(c.fecha||"");if(m)return new Date(+m[1],+m[2]-1,+m[3]).getTime();
@@ -729,7 +729,7 @@ var pcat=Object.assign({},cu.porCategoria||{});if(cu.sinCategoria)pcat["Sin cate
 bars("Cuentas por categoría",top(pcat,12))}
 function recPend(c){var ya={},p={};reservas.forEach(function(r){if(r.campId===c.id&&r.tipo==="reserva")ya[String(r.email||"").trim().toLowerCase()]=1});
 reservas.forEach(function(r){if(r.campId===c.id&&r.tipo==="prereserva"&&r.recordadoAbre!==c.abre){var e=String(r.email||"").trim().toLowerCase();if(e&&!ya[e])p[e]=1}});return Object.keys(p).length}
-function recSet(b,c){var n=Date.now(),ini=c.abre-3600000,p=recPend(c);
+function recSet(b,c){var n=Date.now(),ini=c.abre-864e5,p=recPend(c);
 if(n<ini){b.disabled=true;b.textContent="Recordatorio: desde el "+fmt(ini)}
 else if(n>=c.abre+864e5){b.disabled=true;b.textContent="Recordatorio: plazo terminado"}
 else if(!p){b.disabled=true;b.textContent="Recordatorio: nadie pendiente"}
@@ -776,7 +776,7 @@ K.forEach(function(k){fh+='<input type="text" inputmode="decimal" id="f'+i+k[0]+
 box.innerHTML='<button type="button" class="btn ghost" id="lo" style="margin:0 0 14px">Cerrar sesión</button><div class="atabs" role="tablist"><button type="button" role="tab" data-k="estadisticas">Estadísticas</button><button type="button" role="tab" data-k="campeonatos">Campeonatos</button><button type="button" role="tab" data-k="codigos">Códigos</button><button type="button" role="tab" data-k="ajustes">Ajustes</button></div><div data-ap="estadisticas"><h3 style="margin:0 0 6px">Estadísticas</h3><div class="fbar"><select id="st-c" aria-label="Campeonato"></select><select id="st-p" aria-label="Periodo"><option value="all">Todo el tiempo</option><option value="30">Últimos 30 días</option><option value="7">Últimos 7 días</option></select></div><div id="stats"></div></div><div data-ap="campeonatos" hidden><h3 style="margin:0 0 6px">Campeonatos</h3><div id="clist"></div><p class="note" id="dmsg" role="status"></p><h4 id="ctitle" style="margin:20px 0 0">Nuevo campeonato</h4>'
 +'<label class="f" for="cn">Nombre</label><input type="text" id="cn">'
 +'<label class="f" for="cd">Fecha y lugar</label><input type="text" id="cd" placeholder="24 de octubre · Madrid"><label class="f" for="cfe">Fecha del campeonato (para ordenarlos: el más próximo sale primero)</label><input type="date" id="cfe">'
-+'<label class="f" for="cp">Pruebas (una por línea)</label><textarea id="cp" rows="4"></textarea><div id="qp" class="prs" style="margin-top:8px"></div><label class="f">Categorías (para los avisos por correo)</label><div id="ccats" class="prs"></div><label class="check"><input type="checkbox" id="cav" checked><span>Avisar por correo a los atletas de esas categorías al guardar (prereserva y apertura de reservas).</span></label><label class="f" for="cs">Estado</label><select id="cs"><option value="open">Reservas abiertas</option><option value="soon">Abren pronto</option><option value="done">Celebrado (fotos disponibles)</option><option value="closed">Cerrado / agotado</option></select><div id="abw" style="display:none"><label class="f" for="ab">Abre el (fecha y hora)</label><input type="datetime-local" id="ab"><p class="note" style="text-align:left">Quien haga la prereserva podrá entrar 1 hora antes. A la hora indicada las reservas se abren solas.</p></div>'
++'<label class="f" for="cp">Pruebas (una por línea)</label><textarea id="cp" rows="4"></textarea><div id="qp" class="prs" style="margin-top:8px"></div><label class="f">Categorías (para los avisos por correo)</label><div id="ccats" class="prs"></div><label class="check"><input type="checkbox" id="cav" checked><span>Avisar por correo a los atletas de esas categorías al guardar (prereserva y apertura de reservas).</span></label><label class="f" for="cs">Estado</label><select id="cs"><option value="open">Reservas abiertas</option><option value="soon">Abren pronto</option><option value="done">Celebrado (fotos disponibles)</option><option value="closed">Cerrado / agotado</option></select><div id="abw" style="display:none"><label class="f" for="ab">Abre el (fecha y hora)</label><input type="datetime-local" id="ab"><p class="note" style="text-align:left">Quien haga la prereserva podrá entrar 1 día antes. A la hora indicada las reservas se abren solas.</p></div>'
 +'<label class="f" for="cfa">Fase actual</label><select id="cfa"><option value="0">Fase 1</option><option value="1">Fase 2</option><option value="2">Fase 3</option></select>'
 +'<label class="f">Precios y plazas que quedan, por fase (deja vacío lo que no uses)</label>'+fh
 +'<button type="button" class="btn" id="csave">Guardar campeonato</button><button type="button" class="btn ghost" id="cnew">Nuevo / limpiar</button><p class="note" id="cmsg"></p>'

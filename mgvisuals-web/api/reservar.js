@@ -23,7 +23,7 @@ module.exports = async (req, res) => {
       if ((Number(await db.redis.get("rl:codfail:" + ip)) || 0) >= 10) fail(429, "Demasiados códigos incorrectos. Inténtalo dentro de unos minutos.");
       const c0 = await db.get("camps", clip(b.campId, 60));
       if (!c0) fail(404, "Campeonato no encontrado.");
-      if (c0.s === "soon" && !(c0.abre && Date.now() >= c0.abre - 36e5)) fail(409, "Los códigos de descuento se usan al reservar, cuando el campeonato abre sus reservas.");
+      if (c0.s === "soon" && !(c0.abre && Date.now() >= c0.abre - 864e5)) fail(409, "Los códigos de descuento se usan al reservar, cuando el campeonato abre sus reservas.");
       const cod = await C.find(db, b.codigo);
       const err = !cod ? "Código no válido." : C.problem(cod, c0.id, await C.usos(db, cod.id));
       if (err) { await limit("rl:codfail:" + ip, 1e9, 900); fail(400, err); }
@@ -48,7 +48,7 @@ module.exports = async (req, res) => {
       let estado = c.s;
       if (c.s === "soon" && c.abre) {
         if (now >= c.abre) estado = "open";
-        else if (now >= c.abre - 36e5 && (await db.redis.sismember("pre:" + c.id, email))) estado = "open";
+        else if (now >= c.abre - 864e5 && (await db.redis.sismember("pre:" + c.id, email))) estado = "open";
       }
       const pre = estado === "soon";
       if (!pre && estado !== "open") fail(409, "Este campeonato no admite reservas ahora.");

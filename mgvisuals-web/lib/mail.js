@@ -31,7 +31,7 @@ exports.recibida = (r, aj, payUrl) => send(r.email, "Hemos recibido tu reserva "
   ["", "Estado: pendiente de pago."], payUrl ? ["", "Paga ahora con tarjeta:", payUrl] : [], pagoLines(aj), ["", "Cuando confirmemos tu pago te enviaremos otro correo."], firma(aj)));
 exports.prereserva = (r, aj) => send(r.email, "Prereserva recibida " + r.code,
   ["Hola " + r.nombre + ",", "", "Hemos registrado tu prereserva (sin pago).", ""].concat(resumen(r),
-  r.abre ? ["", "Podrás reservar desde el " + fmt(r.abre - 36e5) + " (1 hora antes de la apertura general, el " + fmt(r.abre) + ")."]
+  r.abre ? ["", "Podrás reservar desde el " + fmt(r.abre - 864e5) + " (1 día antes de la apertura general, el " + fmt(r.abre) + ")."]
          : ["", "Te avisaremos cuando abran las reservas."], firma(aj)));
 exports.confirmada = (r, aj) => send(r.email, "Reserva confirmada " + r.code,
   ["Hola " + r.nombre + ",", "", "Hemos recibido tu pago y tu reserva queda confirmada.", ""].concat(resumen(r),
@@ -48,7 +48,7 @@ exports.nuevoCampeonato = (bcc, c, base) => send(process.env.GMAIL_USER, "Nuevo 
   ["Hola,", "", "Hay un nuevo campeonato para tu categoría (" + (c.cats || []).join(", ") + "):", "", c.n + (c.d ? " · " + c.d : ""), ""].concat(
     c.s === "soon"
       ? [c.abre ? "Las reservas se abren el " + fmt(c.abre) + "." : "Pronto abriremos las reservas.",
-         "Ya puedes hacer la prereserva (sin pago)" + (c.abre ? " y entrarás 1 hora antes, desde las " + fmt(c.abre - 36e5) + "." : ".")]
+         "Ya puedes hacer la prereserva (sin pago)" + (c.abre ? " y entrarás 1 día antes, desde el " + fmt(c.abre - 864e5) + "." : ".")]
       : ["Las reservas ya están abiertas."],
     ["", "Entra aquí:", base + "/#campeonatos", "", "Recibes este aviso porque activaste los avisos de tu categoría. Puedes desactivarlos en tu cuenta:", base + "/cuenta", "", "MG Visuals"]), bcc);
 exports.fotosListas = (bcc, camp, o) => send(process.env.GMAIL_USER, "Ya puedes ver tus fotos de " + camp.n,
